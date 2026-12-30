@@ -16,29 +16,7 @@ end)
 
 local CopyToClipboard = setclipboard or toclipboard or set_clipboard or nil
 
-local YGGDRASIL_ASSET_ID = ""
-local SPLASH_DURATION = 8.0
-
-local ROOT_GLOW = Color3.fromRGB(76, 255, 136)
-local ROOT_ACTIVE = Color3.fromRGB(34, 184, 106)
-local ROOT_AURA = Color3.fromRGB(22, 132, 78)
-local SILVER_LIGHT = Color3.fromRGB(214, 224, 230)
-local SILVER_MID = Color3.fromRGB(144, 158, 166)
-local SILVER_DARK = Color3.fromRGB(74, 86, 92)
-
-local BG_MAIN = Color3.fromRGB(7, 18, 13)
-local BG_HEADER = Color3.fromRGB(13, 31, 23)
-local BG_TABBAR = Color3.fromRGB(10, 24, 18)
-local BG_ROW = Color3.fromRGB(15, 36, 27)
-local BG_BTN_OFF = Color3.fromRGB(20, 44, 34)
-local BG_INPUT = Color3.fromRGB(8, 20, 15)
-local BG_FOOTER = Color3.fromRGB(9, 22, 16)
-local TEXT_WHITE = Color3.fromRGB(234, 255, 242)
-local TEXT_SOFT = Color3.fromRGB(160, 216, 180)
-
-local FONT_TITLE = Enum.Font.GothamBlack
-local FONT_BODY = Enum.Font.GothamBold
-
+local SPLASH_DURATION = 4.0
 local WIKI_CALC_URL = "https://superpowertrainingsimulator.wiki"
 local BASE_WIDTH = 656
 local BASE_HEIGHT = 548
@@ -54,6 +32,102 @@ local STAT_TICK_SECONDS = {
 	["Movement Speed"] = 1.03,
 	["Jump Force"] = 1.55,
 }
+
+local THEMES = {
+	{
+		name = "Obsidian",
+		primary = Color3.fromRGB(16, 16, 20),
+		surface = Color3.fromRGB(24, 24, 30),
+		control = Color3.fromRGB(36, 36, 44),
+		accent = Color3.fromRGB(92, 96, 108),
+		text = Color3.fromRGB(242, 244, 248),
+		muted = Color3.fromRGB(160, 166, 178),
+	},
+	{
+		name = "Ivory",
+		primary = Color3.fromRGB(238, 240, 244),
+		surface = Color3.fromRGB(224, 228, 234),
+		control = Color3.fromRGB(204, 210, 218),
+		accent = Color3.fromRGB(255, 255, 255),
+		text = Color3.fromRGB(10, 10, 14),
+		muted = Color3.fromRGB(58, 63, 72),
+	},
+	{
+		name = "Crimson",
+		primary = Color3.fromRGB(178, 24, 38),
+		surface = Color3.fromRGB(132, 18, 28),
+		control = Color3.fromRGB(96, 14, 22),
+		accent = Color3.fromRGB(235, 48, 66),
+		text = Color3.fromRGB(252, 244, 246),
+		muted = Color3.fromRGB(224, 188, 194),
+	},
+	{
+		name = "Cobalt",
+		primary = Color3.fromRGB(28, 92, 212),
+		surface = Color3.fromRGB(20, 68, 162),
+		control = Color3.fromRGB(16, 50, 122),
+		accent = Color3.fromRGB(68, 142, 255),
+		text = Color3.fromRGB(244, 248, 255),
+		muted = Color3.fromRGB(182, 204, 242),
+	},
+	{
+		name = "Emerald",
+		primary = Color3.fromRGB(20, 158, 86),
+		surface = Color3.fromRGB(15, 118, 64),
+		control = Color3.fromRGB(12, 86, 48),
+		accent = Color3.fromRGB(48, 224, 126),
+		text = Color3.fromRGB(242, 255, 248),
+		muted = Color3.fromRGB(174, 228, 198),
+	},
+	{
+		name = "Amber",
+		primary = Color3.fromRGB(218, 116, 18),
+		surface = Color3.fromRGB(168, 88, 14),
+		control = Color3.fromRGB(122, 64, 10),
+		accent = Color3.fromRGB(255, 156, 42),
+		text = Color3.fromRGB(12, 10, 8),
+		muted = Color3.fromRGB(42, 36, 30),
+	},
+	{
+		name = "Burgundy",
+		primary = Color3.fromRGB(116, 20, 42),
+		surface = Color3.fromRGB(86, 14, 32),
+		control = Color3.fromRGB(62, 10, 24),
+		accent = Color3.fromRGB(168, 36, 66),
+		text = Color3.fromRGB(250, 242, 245),
+		muted = Color3.fromRGB(214, 180, 190),
+	},
+	{
+		name = "Rose",
+		primary = Color3.fromRGB(218, 84, 142),
+		surface = Color3.fromRGB(172, 62, 112),
+		control = Color3.fromRGB(126, 44, 82),
+		accent = Color3.fromRGB(255, 134, 186),
+		text = Color3.fromRGB(14, 8, 12),
+		muted = Color3.fromRGB(54, 28, 42),
+	},
+	{
+		name = "Midnight",
+		primary = Color3.fromRGB(86, 36, 188),
+		surface = Color3.fromRGB(62, 26, 142),
+		control = Color3.fromRGB(44, 18, 104),
+		accent = Color3.fromRGB(138, 82, 255),
+		text = Color3.fromRGB(246, 242, 255),
+		muted = Color3.fromRGB(196, 182, 232),
+	},
+	{
+		name = "Slate",
+		primary = Color3.fromRGB(96, 106, 120),
+		surface = Color3.fromRGB(72, 80, 92),
+		control = Color3.fromRGB(52, 58, 68),
+		accent = Color3.fromRGB(146, 158, 174),
+		text = Color3.fromRGB(244, 246, 250),
+		muted = Color3.fromRGB(198, 206, 218),
+	},
+}
+
+local FONT_TITLE = Enum.Font.GothamBlack
+local FONT_BODY = Enum.Font.GothamBold
 
 local SUFFIX_MULTIPLIERS = {
 	k = 1e3,
@@ -101,7 +175,7 @@ if not guiParent then
 end
 
 do
-	local existing = guiParent:FindFirstChild("EnhancedMacroSptsGui")
+	local existing = guiParent:FindFirstChild("TheAutopilotGui")
 	if existing then
 		existing:Destroy()
 	end
@@ -125,6 +199,7 @@ local screenGui = nil
 local State = {
 	DeviceMode = initialMode,
 	ActiveTab = "AUTO",
+	ThemeIndex = 1, -- Obsidian (dominant black-silver)
 	Visible = true,
 	Minimized = false,
 	UiToggleKey = Enum.KeyCode.Delete,
@@ -145,15 +220,13 @@ local State = {
 	WalkRun = false,
 	AuraToggle = false,
 
-	AutoClickerEnabled = false,
-	AutoClickInterval = 0.12,
-	AutoClickPosX = nil,
-	AutoClickPosY = nil,
-
 	CalcStatIndex = 1,
 	CalcGainRaw = "1M",
 	CalcCurrentRaw = "0",
 	CalcTargetRaw = "1M",
+
+	CalcTpmRaw = "500",
+	CalcHoursRaw = "8",
 
 	MoveHold = 0.10,
 	DefaultJumpInterval = 0.15,
@@ -201,7 +274,14 @@ local UIRefs = {
 	TabGlows = {},
 	KeybindButtons = {},
 	SkinnableFrames = {},
-	FullAuraFrames = {},
+	ThemedPrimary = {},
+	ThemedSurface = {},
+	ThemedControl = {},
+	ThemedAccentBg = {},
+	ThemedAccentStroke = {},
+	ThemedText = {},
+	ThemedMuted = {},
+	YokeLEDs = {},
 	NumberSyncFns = {},
 	ScrollSyncFns = {},
 	MainFrame = nil,
@@ -209,12 +289,15 @@ local UIRefs = {
 	FloatingBadgeBtn = nil,
 	FloatingRingStroke = nil,
 	DeviceModeBtn = nil,
+	ThemeBtn = nil,
 	StatusLabel = nil,
 	ModeFooterLabel = nil,
 	CalcUpdateFn = nil,
-	ClickCursorFrame = nil,
-	ClickCursorLabel = nil,
 }
+
+local function currentTheme()
+	return THEMES[State.ThemeIndex] or THEMES[1]
+end
 
 local function trackConn(conn)
 	if conn then
@@ -230,208 +313,151 @@ local function addCorner(instance, radius)
 	return corner
 end
 
-local function applyMetallicSilverStroke(instance, thickness, transparency)
+local function applySilverStroke(instance, thickness, transparency)
+	local t = currentTheme()
 	local stroke = instance:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
-	stroke.Thickness = thickness or 1.5
-	stroke.Transparency = transparency or 0.1
+	stroke.Thickness = thickness or 1.3
+	stroke.Transparency = transparency or 0.25
+	stroke.Color = t.accent
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = instance
-
-	local grad = stroke:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, SILVER_DARK),
-		ColorSequenceKeypoint.new(0.25, SILVER_LIGHT),
-		ColorSequenceKeypoint.new(0.5, SILVER_MID),
-		ColorSequenceKeypoint.new(0.75, SILVER_LIGHT),
-		ColorSequenceKeypoint.new(1, SILVER_DARK),
-	})
-	grad.Rotation = 28
-	grad.Parent = stroke
+	table.insert(UIRefs.ThemedAccentStroke, stroke)
 	return stroke
 end
 
-local function createYggdrasilSigil(parent, size, pos, anchor, zIndex)
+local function registerThemed(instance, role)
+	if role == "primary" then
+		table.insert(UIRefs.ThemedPrimary, instance)
+	elseif role == "surface" then
+		table.insert(UIRefs.ThemedSurface, instance)
+	elseif role == "control" then
+		table.insert(UIRefs.ThemedControl, instance)
+	elseif role == "accentBg" then
+		table.insert(UIRefs.ThemedAccentBg, instance)
+	elseif role == "text" then
+		table.insert(UIRefs.ThemedText, instance)
+	elseif role == "muted" then
+		table.insert(UIRefs.ThemedMuted, instance)
+	end
+	return instance
+end
+
+local function createFlightYokeIcon(parent, size, pos, anchor, zIndex)
+	local t = currentTheme()
 	local holder = Instance.new("Frame")
-	holder.Name = "YggdrasilSigil"
+	holder.Name = "FlightYokeIcon"
 	holder.Size = UDim2.fromOffset(size, size)
 	holder.Position = pos or UDim2.fromScale(0.5, 0.5)
 	holder.AnchorPoint = anchor or Vector2.new(0.5, 0.5)
-	holder.BackgroundColor3 = BG_MAIN
-	holder.BackgroundTransparency = 0
+	holder.BackgroundColor3 = t.primary
 	holder.BorderSizePixel = 0
 	holder.ZIndex = zIndex or 6
 	holder.Parent = parent
 	addCorner(holder, math.max(6, math.floor(size * 0.24)))
+	registerThemed(holder, "primary")
+	local outerStroke = applySilverStroke(holder, 1.4, 0.2)
 
-	local outerStroke = applyMetallicSilverStroke(holder, 1.4, 0.12)
+	local crossbar = Instance.new("Frame")
+	crossbar.Size = UDim2.fromScale(0.68, 0.14)
+	crossbar.Position = UDim2.fromScale(0.5, 0.58)
+	crossbar.AnchorPoint = Vector2.new(0.5, 0.5)
+	crossbar.BackgroundColor3 = t.text
+	crossbar.BorderSizePixel = 0
+	crossbar.ZIndex = zIndex + 2
+	crossbar.Parent = holder
+	addCorner(crossbar, 99)
+	registerThemed(crossbar, "text")
 
-	if YGGDRASIL_ASSET_ID ~= "" then
-		local img = Instance.new("ImageLabel")
-		img.Size = UDim2.new(1, -4, 1, -4)
-		img.Position = UDim2.fromScale(0.5, 0.5)
-		img.AnchorPoint = Vector2.new(0.5, 0.5)
-		img.BackgroundTransparency = 1
-		img.Image = YGGDRASIL_ASSET_ID
-		img.ScaleType = Enum.ScaleType.Crop
-		img.ZIndex = zIndex + 2
-		img.Parent = holder
-		addCorner(img, math.max(4, math.floor(size * 0.20)))
-		return holder, outerStroke
-	end
+	local column = Instance.new("Frame")
+	column.Size = UDim2.fromScale(0.14, 0.34)
+	column.Position = UDim2.fromScale(0.5, 0.72)
+	column.AnchorPoint = Vector2.new(0.5, 0.5)
+	column.BackgroundColor3 = t.text
+	column.BorderSizePixel = 0
+	column.ZIndex = zIndex + 1
+	column.Parent = holder
+	addCorner(column, 3)
+	registerThemed(column, "text")
 
-	local hexOuter = Instance.new("Frame")
-	hexOuter.Size = UDim2.fromScale(0.72, 0.72)
-	hexOuter.Position = UDim2.fromScale(0.5, 0.5)
-	hexOuter.AnchorPoint = Vector2.new(0.5, 0.5)
-	hexOuter.Rotation = 30
-	hexOuter.BackgroundColor3 = Color3.fromRGB(14, 48, 30)
-	hexOuter.BackgroundTransparency = 0.25
-	hexOuter.BorderSizePixel = 0
-	hexOuter.ZIndex = zIndex + 1
-	hexOuter.Parent = holder
-	addCorner(hexOuter, math.max(4, math.floor(size * 0.12)))
-	local hexStroke = Instance.new("UIStroke")
-	hexStroke.Color = ROOT_GLOW
-	hexStroke.Thickness = 1.1
-	hexStroke.Transparency = 0.35
-	hexStroke.Parent = hexOuter
+	local leftGrip = Instance.new("Frame")
+	leftGrip.Size = UDim2.fromScale(0.16, 0.46)
+	leftGrip.Position = UDim2.fromScale(0.20, 0.44)
+	leftGrip.AnchorPoint = Vector2.new(0.5, 0.5)
+	leftGrip.Rotation = -12
+	leftGrip.BackgroundColor3 = t.text
+	leftGrip.BorderSizePixel = 0
+	leftGrip.ZIndex = zIndex + 2
+	leftGrip.Parent = holder
+	addCorner(leftGrip, 99)
+	registerThemed(leftGrip, "text")
 
-	local ring = Instance.new("Frame")
-	ring.Size = UDim2.fromScale(0.74, 0.74)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.BackgroundTransparency = 1
-	ring.ZIndex = zIndex + 2
-	ring.Parent = holder
-	addCorner(ring, 999)
-	local ringStroke = Instance.new("UIStroke")
-	ringStroke.Color = ROOT_ACTIVE
-	ringStroke.Thickness = 1
-	ringStroke.Transparency = 0.45
-	ringStroke.Parent = ring
+	local rightGrip = Instance.new("Frame")
+	rightGrip.Size = UDim2.fromScale(0.16, 0.46)
+	rightGrip.Position = UDim2.fromScale(0.80, 0.44)
+	rightGrip.AnchorPoint = Vector2.new(0.5, 0.5)
+	rightGrip.Rotation = 12
+	rightGrip.BackgroundColor3 = t.text
+	rightGrip.BorderSizePixel = 0
+	rightGrip.ZIndex = zIndex + 2
+	rightGrip.Parent = holder
+	addCorner(rightGrip, 99)
+	registerThemed(rightGrip, "text")
 
-	local trunk = Instance.new("Frame")
-	trunk.Size = UDim2.fromOffset(math.max(3, math.round(size * 0.11)), math.round(size * 0.44))
-	trunk.Position = UDim2.new(0.5, 0, 0.56, 0)
-	trunk.AnchorPoint = Vector2.new(0.5, 0.5)
-	trunk.BackgroundColor3 = Color3.fromRGB(5, 10, 7)
-	trunk.BorderSizePixel = 0
-	trunk.ZIndex = zIndex + 3
-	trunk.Parent = holder
-	addCorner(trunk, 3)
+	local hub = Instance.new("Frame")
+	hub.Size = UDim2.fromScale(0.32, 0.32)
+	hub.Position = UDim2.fromScale(0.5, 0.54)
+	hub.AnchorPoint = Vector2.new(0.5, 0.5)
+	hub.BackgroundColor3 = t.control
+	hub.BorderSizePixel = 0
+	hub.ZIndex = zIndex + 3
+	hub.Parent = holder
+	addCorner(hub, 999)
+	registerThemed(hub, "control")
+	applySilverStroke(hub, 1.1, 0.25)
 
-	local trunkRim = Instance.new("UIStroke")
-	trunkRim.Color = SILVER_LIGHT
-	trunkRim.Thickness = 0.9
-	trunkRim.Transparency = 0.4
-	trunkRim.Parent = trunk
+	local ledGlow = Instance.new("Frame")
+	ledGlow.Name = "YokeLedGlow"
+	ledGlow.Size = UDim2.fromScale(0.26, 0.26)
+	ledGlow.Position = UDim2.fromScale(0.5, 0.54)
+	ledGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+	ledGlow.BackgroundColor3 = Color3.fromRGB(220, 232, 245)
+	ledGlow.BackgroundTransparency = 0.78
+	ledGlow.BorderSizePixel = 0
+	ledGlow.ZIndex = zIndex + 4
+	ledGlow.Parent = holder
+	addCorner(ledGlow, 999)
 
-	local rootSpecs = {
-		{ 0.33, 0.78, 38 },
-		{ 0.67, 0.78, -38 },
-		{ 0.40, 0.84, 20 },
-		{ 0.60, 0.84, -20 },
-		{ 0.50, 0.86, 0 },
-	}
-	for _, r in ipairs(rootSpecs) do
-		local root = Instance.new("Frame")
-		root.Size = UDim2.fromOffset(math.max(2, math.round(size * 0.06)), math.round(size * 0.22))
-		root.Position = UDim2.fromScale(r[1], r[2])
-		root.AnchorPoint = Vector2.new(0.5, 0.5)
-		root.Rotation = r[3]
-		root.BackgroundColor3 = Color3.fromRGB(6, 12, 8)
-		root.BorderSizePixel = 0
-		root.ZIndex = zIndex + 3
-		root.Parent = holder
-		addCorner(root, 2)
-	end
+	local ledCore = Instance.new("Frame")
+	ledCore.Name = "YokeLedCore"
+	ledCore.Size = UDim2.fromScale(0.14, 0.14)
+	ledCore.Position = UDim2.fromScale(0.5, 0.54)
+	ledCore.AnchorPoint = Vector2.new(0.5, 0.5)
+	ledCore.BackgroundColor3 = t.muted
+	ledCore.BorderSizePixel = 0
+	ledCore.ZIndex = zIndex + 5
+	ledCore.Parent = holder
+	addCorner(ledCore, 999)
 
-	local canopySpecs = {
-		{ 0.50, 0.28, 0.58, 0.20, 0 },
-		{ 0.34, 0.38, 0.42, 0.12, -32 },
-		{ 0.66, 0.38, 0.42, 0.12, 32 },
-		{ 0.28, 0.50, 0.32, 0.10, -54 },
-		{ 0.72, 0.50, 0.32, 0.10, 54 },
-	}
-	for _, c in ipairs(canopySpecs) do
-		local b = Instance.new("Frame")
-		b.Size = UDim2.fromScale(c[3], c[4])
-		b.Position = UDim2.fromScale(c[1], c[2])
-		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Rotation = c[5]
-		b.BackgroundColor3 = Color3.fromRGB(6, 12, 8)
-		b.BorderSizePixel = 0
-		b.ZIndex = zIndex + 3
-		b.Parent = holder
-		addCorner(b, 99)
-	end
-
+	table.insert(UIRefs.YokeLEDs, { core = ledCore, glow = ledGlow })
 	return holder, outerStroke
 end
 
-local function addFullModeAura(frame)
-	local auraSpecs = {
-		{ UDim2.new(1, 14, 1, 14), 18, 0.88, ROOT_AURA },
-		{ UDim2.new(1, 26, 1, 26), 22, 0.94, ROOT_GLOW },
-	}
-	for i, spec in ipairs(auraSpecs) do
-		local aura = Instance.new("Frame")
-		aura.Name = "FullAura_" .. i
-		aura.Size = spec[1]
-		aura.Position = UDim2.fromScale(0.5, 0.5)
-		aura.AnchorPoint = Vector2.new(0.5, 0.5)
-		aura.BackgroundColor3 = spec[4]
-		aura.BackgroundTransparency = spec[3]
-		aura.BorderSizePixel = 0
-		aura.ZIndex = 1
-		aura.Parent = frame
-		addCorner(aura, spec[2])
-		table.insert(UIRefs.FullAuraFrames, { frame = aura, baseTrans = spec[3] })
-	end
-
-	local cornerSpecs = {
-		{ UDim2.fromOffset(8, 8), Vector2.new(0, 0) },
-		{ UDim2.new(1, -8, 0, 8), Vector2.new(1, 0) },
-		{ UDim2.new(0, 8, 1, -8), Vector2.new(0, 1) },
-		{ UDim2.new(1, -8, 1, -8), Vector2.new(1, 1) },
-	}
-	for i, ca in ipairs(cornerSpecs) do
-		local box = Instance.new("Frame")
-		box.Name = "CornerBracket_" .. i
-		box.Size = UDim2.fromOffset(22, 22)
-		box.Position = ca[1]
-		box.AnchorPoint = ca[2]
-		box.BackgroundTransparency = 1
-		box.ZIndex = 3
-		box.Parent = frame
-		addCorner(box, 6)
-		local s = Instance.new("UIStroke")
-		s.Color = ROOT_GLOW
-		s.Thickness = 1.2
-		s.Transparency = 0.55
-		s.Parent = box
-		table.insert(UIRefs.FullAuraFrames, { frame = box, stroke = s, baseTrans = 0.55 })
-	end
-end
-
 local function styleToggleButton(stateKey, enabled)
+	local t = currentTheme()
 	local btn = UIRefs.ToggleButtons[stateKey]
 	local rings = UIRefs.ToggleRings[stateKey]
 	if btn then
 		btn.Text = enabled and "ON" or "OFF"
-		btn.BackgroundColor3 = enabled and ROOT_ACTIVE or BG_BTN_OFF
-		btn.TextColor3 = TEXT_WHITE
+		btn.BackgroundColor3 = enabled and t.accent or t.control
+		btn.TextColor3 = t.text
 	end
 	if rings then
-		local isFull = (State.DeviceMode == "Full")
 		if rings.outer then
-			rings.outer.Visible = enabled and isFull
-		end
-		if rings.inner then
-			rings.inner.Visible = enabled
+			rings.outer.Visible = enabled and (State.DeviceMode == "Full")
 		end
 		if rings.glow then
-			rings.glow.BackgroundTransparency = (enabled and isFull) and 0.78 or 1
+			rings.glow.BackgroundColor3 = t.accent
+			rings.glow.BackgroundTransparency = (enabled and State.DeviceMode == "Full") and 0.75 or 1
 		end
 	end
 end
@@ -457,10 +483,10 @@ local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
 	end))
 
 	trackConn(UserInputService.InputChanged:Connect(function(input)
-		if State.ScriptTerminated or not dragging or input ~= activeInput then
+		if State.ScriptTerminated or not dragging then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input == activeInput then
 			local delta = input.Position - dragStart
 			if delta.Magnitude > 8 then
 				moved = true
@@ -478,7 +504,7 @@ local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
 	end))
 
 	trackConn(UserInputService.InputEnded:Connect(function(input)
-		if dragging and input == activeInput then
+		if dragging and (input == activeInput or input.UserInputType == activeInput.UserInputType) then
 			dragging = false
 			activeInput = nil
 			if onDragStateChanged then
@@ -525,91 +551,31 @@ local function holdKey(keyCode, duration)
 	sendKeyUp(keyCode)
 end
 
-local function getAutoClickCoords()
-	local cursor = UIRefs.ClickCursorFrame
-	if cursor and cursor.AbsoluteSize.X > 0 then
-		local center = cursor.AbsolutePosition + (cursor.AbsoluteSize * 0.5)
-		return center.X, center.Y
-	end
-	if State.AutoClickPosX and State.AutoClickPosY then
-		return State.AutoClickPosX, State.AutoClickPosY
-	end
-	local cam = Workspace.CurrentCamera
-	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	return vp.X * 0.5, vp.Y * 0.5
-end
+local CharacterParts = {}
+local characterPartConn = nil
 
-local function syncClickCursorPosition()
-	local cursor = UIRefs.ClickCursorFrame
-	if not cursor then
-		return
-	end
-	if State.AutoClickPosX and State.AutoClickPosY then
-		cursor.AnchorPoint = Vector2.new(0.5, 0.5)
-		cursor.Position = UDim2.fromOffset(State.AutoClickPosX, State.AutoClickPosY)
-	else
-		cursor.AnchorPoint = Vector2.new(0.5, 0.5)
-		cursor.Position = UDim2.fromScale(0.5, 0.5)
-	end
-end
-
-local function updateClickCursorVisibility()
-	local cursor = UIRefs.ClickCursorFrame
-	if not cursor then
-		return
-	end
-	cursor.Visible = (not State.ScriptTerminated) and State.AutoClickerEnabled and (not splashActive)
-	if cursor.Visible and (State.AutoClickPosX == nil or State.AutoClickPosY == nil) then
-		task.defer(function()
-			if State.ScriptTerminated then
-				return
-			end
-			if cursor.AbsoluteSize.X > 0 then
-				local center = cursor.AbsolutePosition + (cursor.AbsoluteSize * 0.5)
-				State.AutoClickPosX = center.X
-				State.AutoClickPosY = center.Y
-			end
+local function bindCharacterParts(char)
+	if characterPartConn then
+		pcall(function()
+			characterPartConn:Disconnect()
 		end)
+		characterPartConn = nil
 	end
-end
-
-local function triggerAutoClickAtCurrentTarget()
-	if State.ScriptTerminated then
+	CharacterParts = {}
+	if not char then
 		return
 	end
-	local x, y = getAutoClickCoords()
-	State.AutoClickPosX = x
-	State.AutoClickPosY = y
-
-	if VirtualInputManager then
-		local tapped = false
-		if State.DeviceMode == "Lite" and UserInputService.TouchEnabled then
-			pcall(function()
-				if VirtualInputManager.SendTouchEvent then
-					VirtualInputManager:SendTouchEvent(1, Enum.UserInputState.Begin.Value, x, y)
-					task.wait(0.02)
-					VirtualInputManager:SendTouchEvent(1, Enum.UserInputState.End.Value, x, y)
-					tapped = true
-				end
-			end)
-		end
-		if not tapped then
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 0)
-				task.wait(0.02)
-				VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 0)
-			end)
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then
+			table.insert(CharacterParts, d)
 		end
 	end
-
-	if UIRefs.ClickCursorLabel and not State.ScriptTerminated then
-		UIRefs.ClickCursorLabel.Text = "TAP"
-		task.delay(0.06, function()
-			if not State.ScriptTerminated and UIRefs.ClickCursorLabel and State.AutoClickerEnabled then
-				UIRefs.ClickCursorLabel.Text = "DRAG"
-			end
-		end)
-	end
+	characterPartConn = char.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then
+			table.insert(CharacterParts, d)
+		end
+	end)
+	trackConn(characterPartConn)
 end
 
 local function setCharacterCollisions(enabled)
@@ -617,8 +583,11 @@ local function setCharacterCollisions(enabled)
 	if not char then
 		return
 	end
-	for _, part in ipairs(char:GetDescendants()) do
-		if part:IsA("BasePart") then
+	if #CharacterParts == 0 then
+		bindCharacterParts(char)
+	end
+	for _, part in ipairs(CharacterParts) do
+		if part and part.Parent then
 			if not enabled then
 				if SavedCollisions[part] == nil then
 					SavedCollisions[part] = part.CanCollide
@@ -635,7 +604,7 @@ local function setCharacterCollisions(enabled)
 	end
 end
 
-local function parseStatNumber(raw)
+local function parseNumberWithSuffix(raw)
 	if type(raw) ~= "string" then
 		return nil
 	end
@@ -643,37 +612,31 @@ local function parseStatNumber(raw)
 	if cleaned == "" then
 		return nil
 	end
-
 	local numPart, suffixPart = cleaned:match("^([+-]?%d*%.?%d+)([a-z]*)$")
 	if not numPart then
 		return nil
 	end
-
 	local baseVal = tonumber(numPart)
 	if not baseVal then
 		return nil
 	end
-
 	if suffixPart == "" then
 		return baseVal
 	end
-
 	local mult = SUFFIX_MULTIPLIERS[suffixPart]
 	if not mult then
 		return nil
 	end
-
 	return baseVal * mult
 end
 
-local function formatCompactStat(val)
+local function formatCompact(val)
 	if type(val) ~= "number" or val ~= val then
 		return "0"
 	end
 	if val == math.huge then
 		return "INF"
 	end
-
 	local absVal = math.abs(val)
 	local ordered = {
 		{ 1e33, "Dc" },
@@ -688,18 +651,16 @@ local function formatCompactStat(val)
 		{ 1e6, "M" },
 		{ 1e3, "K" },
 	}
-
 	for _, item in ipairs(ordered) do
 		if absVal >= item[1] then
-			return string.format("%.2f%s", val / item[1], item[2])
+			local formatted = string.format("%.2f", val / item[1]):gsub("%.?0+$", "")
+			return formatted .. item[2]
 		end
 	end
-
 	if absVal >= 100 then
 		return string.format("%.0f", val)
-	else
-		return string.format("%.2f", val)
 	end
+	return (string.format("%.2f", val):gsub("%.?0+$", ""))
 end
 
 local function formatDurationShort(totalSeconds)
@@ -743,8 +704,90 @@ local function anyAutomationActive()
 		or State.AutoSoulAttack
 		or State.WalkRun
 		or State.AuraToggle
-		or State.AutoClickerEnabled
 		or State.NoClip
+end
+
+local function applyTheme()
+	local t = currentTheme()
+	for _, obj in ipairs(UIRefs.ThemedPrimary) do
+		if obj and obj.Parent then
+			obj.BackgroundColor3 = t.primary
+		end
+	end
+	for _, obj in ipairs(UIRefs.ThemedSurface) do
+		if obj and obj.Parent then
+			obj.BackgroundColor3 = t.surface
+		end
+	end
+	for _, obj in ipairs(UIRefs.ThemedControl) do
+		if obj and obj.Parent then
+			obj.BackgroundColor3 = t.control
+		end
+	end
+	for _, obj in ipairs(UIRefs.ThemedAccentBg) do
+		if obj and obj.Parent then
+			obj.BackgroundColor3 = t.accent
+		end
+	end
+	for _, s in ipairs(UIRefs.ThemedAccentStroke) do
+		if s and s.Parent then
+			s.Color = t.accent
+		end
+	end
+	for _, obj in ipairs(UIRefs.ThemedText) do
+		if obj and obj.Parent then
+			if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+				obj.TextColor3 = t.text
+			else
+				obj.BackgroundColor3 = t.text
+			end
+		end
+	end
+	for _, obj in ipairs(UIRefs.ThemedMuted) do
+		if obj and obj.Parent then
+			if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+				obj.TextColor3 = t.muted
+			end
+		end
+	end
+
+	if UIRefs.ThemeBtn then
+		UIRefs.ThemeBtn.Text = t.name .. " >"
+		UIRefs.ThemeBtn.BackgroundColor3 = t.control
+		UIRefs.ThemeBtn.TextColor3 = t.text
+	end
+
+	for tName, btn in pairs(UIRefs.TabButtons) do
+		local selected = (tName == State.ActiveTab)
+		btn.BackgroundColor3 = selected and t.accent or t.control
+		btn.TextColor3 = selected and t.text or t.muted
+		local tg = UIRefs.TabGlows[tName]
+		if tg then
+			tg.glow.BackgroundColor3 = t.accent
+			tg.glow.BackgroundTransparency = selected and 0.80 or 1
+			tg.bar.BackgroundColor3 = t.text
+			tg.bar.Visible = selected
+		end
+	end
+
+	for stateKey in pairs(UIRefs.ToggleButtons) do
+		styleToggleButton(stateKey, State[stateKey] == true)
+	end
+
+	local active = anyAutomationActive()
+	for _, led in ipairs(UIRefs.YokeLEDs) do
+		if led.core and led.core.Parent then
+			led.core.BackgroundColor3 = active and Color3.fromRGB(235, 245, 255) or t.muted
+		end
+		if led.glow and led.glow.Parent then
+			led.glow.BackgroundColor3 = active and Color3.fromRGB(210, 230, 255) or t.accent
+			led.glow.BackgroundTransparency = active and 0.35 or 0.85
+		end
+	end
+
+	if UIRefs.FloatingRingStroke then
+		UIRefs.FloatingRingStroke.Color = active and Color3.fromRGB(235, 245, 255) or t.accent
+	end
 end
 
 local function syncAllScrollFrames()
@@ -773,8 +816,8 @@ local function applyLightingState()
 		Lighting.GlobalShadows = true
 		Lighting.Brightness = 0.35
 		Lighting.ClockTime = 0
-		Lighting.Ambient = Color3.fromRGB(20, 34, 26)
-		Lighting.OutdoorAmbient = Color3.fromRGB(14, 26, 20)
+		Lighting.Ambient = Color3.fromRGB(20, 24, 30)
+		Lighting.OutdoorAmbient = Color3.fromRGB(14, 18, 24)
 		Lighting.FogEnd = 250
 	else
 		Lighting.GlobalShadows = OriginalLighting.GlobalShadows
@@ -796,18 +839,9 @@ local function selectTab(tabId)
 	State.ActiveTab = tabId
 
 	for tName, tPage in pairs(UIRefs.TabPages) do
-		local selected = (tName == tabId)
-		tPage.Visible = selected
-		if UIRefs.TabButtons[tName] then
-			UIRefs.TabButtons[tName].BackgroundColor3 = selected and ROOT_ACTIVE or BG_BTN_OFF
-			UIRefs.TabButtons[tName].TextColor3 = selected and TEXT_WHITE or TEXT_SOFT
-		end
-		local tg = UIRefs.TabGlows[tName]
-		if tg then
-			tg.glow.BackgroundTransparency = selected and 0.80 or 1
-			tg.bar.Visible = selected
-		end
+		tPage.Visible = (tName == tabId)
 	end
+	applyTheme()
 	syncAllScrollFrames()
 end
 
@@ -865,18 +899,10 @@ local function applyDualModeLayout()
 		end
 	end
 
-	for _, entry in ipairs(UIRefs.FullAuraFrames) do
-		if entry.frame then
-			entry.frame.Visible = not isLite
-		end
-		if entry.stroke then
-			entry.stroke.Transparency = isLite and 1 or entry.baseTrans
-		end
-	end
-
 	if UIRefs.DeviceModeBtn then
+		local t = currentTheme()
 		UIRefs.DeviceModeBtn.Text = isLite and "Lite" or "Full"
-		UIRefs.DeviceModeBtn.BackgroundColor3 = isLite and ROOT_ACTIVE or BG_BTN_OFF
+		UIRefs.DeviceModeBtn.BackgroundColor3 = isLite and t.accent or t.control
 	end
 
 	if UIRefs.UiScale then
@@ -900,11 +926,9 @@ local function applyDualModeLayout()
 	end
 
 	if UIRefs.FloatingBadgeBtn then
-		local showFloating = (not splashActive) and (State.Minimized or (not State.Visible))
-		UIRefs.FloatingBadgeBtn.Visible = showFloating
+		UIRefs.FloatingBadgeBtn.Visible = (not splashActive) and (State.Minimized or (not State.Visible))
 	end
 
-	updateClickCursorVisibility()
 	syncAllScrollFrames()
 end
 
@@ -912,10 +936,6 @@ local function refreshAllVisuals()
 	if State.ScriptTerminated then
 		return
 	end
-	for stateKey in pairs(UIRefs.ToggleButtons) do
-		styleToggleButton(stateKey, State[stateKey] == true)
-	end
-
 	for keyId, btn in pairs(UIRefs.KeybindButtons) do
 		if keyId == "UiToggle" then
 			btn.Text = State.ListeningForUiKey and "[Key...]" or ("Key: " .. State.UiToggleKey.Name)
@@ -940,10 +960,7 @@ local function refreshAllVisuals()
 		UIRefs.StatusLabel.Text = anyAutomationActive() and "STATUS: ACTIVE" or "STATUS: READY"
 	end
 
-	if UIRefs.FloatingRingStroke then
-		UIRefs.FloatingRingStroke.Color = anyAutomationActive() and ROOT_GLOW or SILVER_LIGHT
-	end
-
+	applyTheme()
 	applyDualModeLayout()
 end
 
@@ -1007,8 +1024,6 @@ local function onStateToggled(stateKey, value)
 		walkRunHeld = false
 	elseif stateKey == "NoClip" then
 		setCharacterCollisions(not value)
-	elseif stateKey == "AutoClickerEnabled" then
-		updateClickCursorVisibility()
 	end
 
 	refreshAllVisuals()
@@ -1025,7 +1040,6 @@ local function stopAllAutomations()
 	State.AutoSoulAttack = false
 	State.WalkRun = false
 	State.AuraToggle = false
-	State.AutoClickerEnabled = false
 	State.NoClip = false
 	State.ListeningForUiKey = false
 	sendKeyUp(AutoFeatureMeta.WalkRun.actionKey)
@@ -1069,64 +1083,17 @@ local function terminateScript()
 end
 
 screenGui = Instance.new("ScreenGui")
-screenGui.Name = "EnhancedMacroSptsGui"
+screenGui.Name = "TheAutopilotGui"
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = guiParent
 
-local clickCursor = Instance.new("Frame")
-clickCursor.Name = "AutoClickerCursor"
-clickCursor.AnchorPoint = Vector2.new(0.5, 0.5)
-clickCursor.Size = UDim2.fromOffset(54, 54)
-clickCursor.Position = UDim2.fromScale(0.5, 0.5)
-clickCursor.BackgroundColor3 = BG_MAIN
-clickCursor.BackgroundTransparency = 0.25
-clickCursor.BorderSizePixel = 0
-clickCursor.Active = true
-clickCursor.Visible = false
-clickCursor.ZIndex = 70
-clickCursor.Parent = screenGui
-UIRefs.ClickCursorFrame = clickCursor
-addCorner(clickCursor, 999)
-local cursorStroke = applyMetallicSilverStroke(clickCursor, 2, 0.05)
-cursorStroke.Color = ROOT_GLOW
-
-local cursorInner = Instance.new("Frame")
-cursorInner.Size = UDim2.fromOffset(10, 10)
-cursorInner.Position = UDim2.fromScale(0.5, 0.5)
-cursorInner.AnchorPoint = Vector2.new(0.5, 0.5)
-cursorInner.BackgroundColor3 = ROOT_GLOW
-cursorInner.BorderSizePixel = 0
-cursorInner.ZIndex = 71
-cursorInner.Parent = clickCursor
-addCorner(cursorInner, 999)
-
-local cursorLabel = Instance.new("TextLabel")
-cursorLabel.Size = UDim2.new(1, 24, 0, 16)
-cursorLabel.Position = UDim2.new(0.5, 0, 1, 4)
-cursorLabel.AnchorPoint = Vector2.new(0.5, 0)
-cursorLabel.BackgroundColor3 = BG_HEADER
-cursorLabel.BackgroundTransparency = 0.15
-cursorLabel.Text = "DRAG"
-cursorLabel.TextColor3 = ROOT_GLOW
-cursorLabel.Font = FONT_TITLE
-cursorLabel.TextSize = 10
-cursorLabel.ZIndex = 71
-cursorLabel.Parent = clickCursor
-UIRefs.ClickCursorLabel = cursorLabel
-addCorner(cursorLabel, 4)
-
-attachDrag(clickCursor, clickCursor, nil, function(target)
-	local center = target.AbsolutePosition + (target.AbsoluteSize * 0.5)
-	State.AutoClickPosX = center.X
-	State.AutoClickPosY = center.Y
-end)
-
+-- Floating Yoke Badge
 local floatingBtn = Instance.new("TextButton")
-floatingBtn.Name = "FloatingYggdrasilBtn"
+floatingBtn.Name = "FloatingAutopilotBtn"
 floatingBtn.Size = UDim2.fromOffset(60, 60)
 floatingBtn.Position = UDim2.new(0, 18, 0.5, -30)
-floatingBtn.BackgroundColor3 = BG_HEADER
+floatingBtn.BackgroundColor3 = currentTheme().surface
 floatingBtn.Text = ""
 floatingBtn.AutoButtonColor = false
 floatingBtn.Visible = false
@@ -1134,11 +1101,11 @@ floatingBtn.ZIndex = 30
 floatingBtn.Parent = screenGui
 UIRefs.FloatingBadgeBtn = floatingBtn
 addCorner(floatingBtn, 16)
-local floatingStroke = applyMetallicSilverStroke(floatingBtn, 2, 0.05)
+registerThemed(floatingBtn, "surface")
+local floatingStroke = applySilverStroke(floatingBtn, 2, 0.1)
 UIRefs.FloatingRingStroke = floatingStroke
 
-local floatingSigil = createYggdrasilSigil(floatingBtn, 50, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), 31)
-floatingSigil.InputEnded:Connect(function() end)
+createFlightYokeIcon(floatingBtn, 50, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), 31)
 
 local floatingDragged = false
 attachDrag(floatingBtn, floatingBtn, function(didMove)
@@ -1153,12 +1120,13 @@ floatingBtn.MouseButton1Click:Connect(function()
 	setPanelMinimized(false)
 end)
 
+-- Main Frame
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainPanel"
 mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 mainFrame.Size = UDim2.fromOffset(BASE_WIDTH, BASE_HEIGHT)
 mainFrame.Position = UDim2.fromScale(0.5, 0.5)
-mainFrame.BackgroundColor3 = BG_MAIN
+mainFrame.BackgroundColor3 = currentTheme().primary
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
 mainFrame.Visible = false
@@ -1166,68 +1134,61 @@ mainFrame.ZIndex = 5
 mainFrame.Parent = screenGui
 UIRefs.MainFrame = mainFrame
 table.insert(UIRefs.SkinnableFrames, mainFrame)
+registerThemed(mainFrame, "primary")
 addCorner(mainFrame, 14)
-applyMetallicSilverStroke(mainFrame, 2.2, 0.05)
-addFullModeAura(mainFrame)
+applySilverStroke(mainFrame, 2, 0.15)
 
 local uiScale = Instance.new("UIScale")
 uiScale.Scale = 1.0
 uiScale.Parent = mainFrame
 UIRefs.UiScale = uiScale
 
+-- Header (No subtitle, title vertically centered)
 local header = Instance.new("Frame")
 header.Name = "Header"
 header.Size = UDim2.new(1, -24, 0, 62)
 header.Position = UDim2.fromOffset(12, 12)
-header.BackgroundColor3 = BG_HEADER
+header.BackgroundColor3 = currentTheme().surface
 header.BorderSizePixel = 0
 header.ZIndex = 7
 header.Parent = mainFrame
+registerThemed(header, "surface")
 addCorner(header, 9)
-applyMetallicSilverStroke(header, 1.3, 0.25)
+applySilverStroke(header, 1.2, 0.3)
 attachDrag(header, mainFrame)
 
-createYggdrasilSigil(header, 46, UDim2.fromOffset(33, 31), Vector2.new(0.5, 0.5), 8)
+createFlightYokeIcon(header, 44, UDim2.fromOffset(32, 31), Vector2.new(0.5, 0.5), 8)
 
 local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -156, 0, 26)
-titleLabel.Position = UDim2.fromOffset(66, 8)
+titleLabel.Size = UDim2.new(1, -156, 1, 0)
+titleLabel.Position = UDim2.fromOffset(64, 0)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "SPTS: DOOMSDAY"
-titleLabel.TextColor3 = TEXT_WHITE
+titleLabel.Text = "The Autopilot"
+titleLabel.TextColor3 = currentTheme().text
 titleLabel.Font = FONT_TITLE
-titleLabel.TextSize = 19
+titleLabel.TextSize = 21
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextYAlignment = Enum.TextYAlignment.Center
 titleLabel.ZIndex = 8
 titleLabel.Parent = header
-
-local subtitleLabel = Instance.new("TextLabel")
-subtitleLabel.Size = UDim2.new(1, -156, 0, 18)
-subtitleLabel.Position = UDim2.fromOffset(66, 34)
-subtitleLabel.BackgroundTransparency = 1
-subtitleLabel.RichText = true
-subtitleLabel.Text = 'FOR I AM <font color="rgb(24, 58, 41)"><s>DOOM</s></font> AFK'
-subtitleLabel.TextColor3 = ROOT_GLOW
-subtitleLabel.Font = FONT_BODY
-subtitleLabel.TextSize = 12
-subtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-subtitleLabel.ZIndex = 8
-subtitleLabel.Parent = header
+registerThemed(titleLabel, "text")
 
 local minBtn = Instance.new("TextButton")
 minBtn.Name = "MinimizeButton"
 minBtn.Size = UDim2.fromOffset(32, 32)
 minBtn.Position = UDim2.new(1, -80, 0.5, -16)
-minBtn.BackgroundColor3 = BG_BTN_OFF
+minBtn.BackgroundColor3 = currentTheme().control
 minBtn.BorderSizePixel = 0
 minBtn.Text = "—"
-minBtn.TextColor3 = ROOT_GLOW
+minBtn.TextColor3 = currentTheme().text
 minBtn.Font = FONT_TITLE
 minBtn.TextSize = 15
 minBtn.ZIndex = 8
 minBtn.Parent = header
+registerThemed(minBtn, "control")
+registerThemed(minBtn, "text")
 addCorner(minBtn, 6)
-applyMetallicSilverStroke(minBtn, 1.1, 0.25)
+applySilverStroke(minBtn, 1.1, 0.3)
 minBtn.MouseButton1Click:Connect(function()
 	setPanelMinimized(true)
 end)
@@ -1236,32 +1197,37 @@ local closeBtn = Instance.new("TextButton")
 closeBtn.Name = "CloseButton"
 closeBtn.Size = UDim2.fromOffset(32, 32)
 closeBtn.Position = UDim2.new(1, -42, 0.5, -16)
-closeBtn.BackgroundColor3 = BG_BTN_OFF
+closeBtn.BackgroundColor3 = currentTheme().control
 closeBtn.BorderSizePixel = 0
 closeBtn.Text = "X"
-closeBtn.TextColor3 = ROOT_GLOW
+closeBtn.TextColor3 = currentTheme().text
 closeBtn.Font = FONT_TITLE
 closeBtn.TextSize = 14
 closeBtn.ZIndex = 8
 closeBtn.Parent = header
+registerThemed(closeBtn, "control")
+registerThemed(closeBtn, "text")
 addCorner(closeBtn, 6)
-applyMetallicSilverStroke(closeBtn, 1.1, 0.25)
+applySilverStroke(closeBtn, 1.1, 0.3)
 closeBtn.MouseButton1Click:Connect(function()
-	setPanelVisible(false)
+	terminateScript()
 end)
 
+-- Tab Bar
 local tabBar = Instance.new("Frame")
 tabBar.Name = "TabBar"
 tabBar.Size = UDim2.new(1, -24, 0, 40)
 tabBar.Position = UDim2.fromOffset(12, 82)
-tabBar.BackgroundColor3 = BG_TABBAR
+tabBar.BackgroundColor3 = currentTheme().surface
 tabBar.BorderSizePixel = 0
 tabBar.ZIndex = 7
 tabBar.Parent = mainFrame
+registerThemed(tabBar, "surface")
 addCorner(tabBar, 9)
-applyMetallicSilverStroke(tabBar, 1.1, 0.35)
+applySilverStroke(tabBar, 1.1, 0.35)
 
 local function createTabButton(tabId, displayText, index, total)
+	local t = currentTheme()
 	local widthScale = 1 / total
 	local holder = Instance.new("Frame")
 	holder.Size = UDim2.new(widthScale, -8, 1, -6)
@@ -1274,7 +1240,7 @@ local function createTabButton(tabId, displayText, index, total)
 	glow.Size = UDim2.new(1, 4, 1, 4)
 	glow.Position = UDim2.fromScale(0.5, 0.5)
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.BackgroundColor3 = ROOT_GLOW
+	glow.BackgroundColor3 = t.accent
 	glow.BackgroundTransparency = 1
 	glow.BorderSizePixel = 0
 	glow.ZIndex = 7
@@ -1283,10 +1249,10 @@ local function createTabButton(tabId, displayText, index, total)
 
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.fromScale(1, 1)
-	btn.BackgroundColor3 = BG_BTN_OFF
+	btn.BackgroundColor3 = t.control
 	btn.BorderSizePixel = 0
 	btn.Text = displayText
-	btn.TextColor3 = TEXT_SOFT
+	btn.TextColor3 = t.muted
 	btn.Font = FONT_TITLE
 	btn.TextSize = 14
 	btn.ZIndex = 9
@@ -1297,7 +1263,7 @@ local function createTabButton(tabId, displayText, index, total)
 	underline.Name = "ActiveBar"
 	underline.Size = UDim2.new(0.7, 0, 0, 2)
 	underline.Position = UDim2.new(0.15, 0, 1, -3)
-	underline.BackgroundColor3 = ROOT_GLOW
+	underline.BackgroundColor3 = t.text
 	underline.BorderSizePixel = 0
 	underline.Visible = false
 	underline.ZIndex = 10
@@ -1311,7 +1277,7 @@ local function createTabButton(tabId, displayText, index, total)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 6
-	page.ScrollBarImageColor3 = ROOT_GLOW
+	page.ScrollBarImageColor3 = t.accent
 	page.ScrollingDirection = Enum.ScrollingDirection.Y
 	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	page.CanvasSize = UDim2.fromOffset(0, 1)
@@ -1350,6 +1316,7 @@ local function createTabButton(tabId, displayText, index, total)
 end
 
 local function addSectionHeader(parent, text, order)
+	local t = currentTheme()
 	local holder = Instance.new("Frame")
 	holder.Size = UDim2.new(1, -10, 0, 24)
 	holder.BackgroundTransparency = 1
@@ -1359,24 +1326,27 @@ local function addSectionHeader(parent, text, order)
 	local bar = Instance.new("Frame")
 	bar.Size = UDim2.fromOffset(4, 15)
 	bar.Position = UDim2.fromOffset(2, 4)
-	bar.BackgroundColor3 = ROOT_GLOW
+	bar.BackgroundColor3 = t.accent
 	bar.BorderSizePixel = 0
 	bar.Parent = holder
 	addCorner(bar, 2)
+	registerThemed(bar, "accentBg")
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(1, -14, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = text:upper()
-	lbl.TextColor3 = ROOT_GLOW
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_TITLE
 	lbl.TextSize = 13
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = holder
+	registerThemed(lbl, "text")
 end
 
 local function createConcentricToggle(parent, stateKey)
+	local t = currentTheme()
 	local holder = Instance.new("Frame")
 	holder.Size = UDim2.fromOffset(94, 40)
 	holder.Position = UDim2.new(1, -100, 0.5, -20)
@@ -1387,7 +1357,7 @@ local function createConcentricToggle(parent, stateKey)
 	glow.Size = UDim2.new(1, 4, 1, 4)
 	glow.Position = UDim2.fromScale(0.5, 0.5)
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.BackgroundColor3 = ROOT_GLOW
+	glow.BackgroundColor3 = t.accent
 	glow.BackgroundTransparency = 1
 	glow.BorderSizePixel = 0
 	glow.Parent = holder
@@ -1401,81 +1371,68 @@ local function createConcentricToggle(parent, stateKey)
 	outerRing.Visible = false
 	outerRing.Parent = holder
 	addCorner(outerRing, 9)
-	local sOuter = Instance.new("UIStroke")
-	sOuter.Color = ROOT_GLOW
-	sOuter.Thickness = 1.1
-	sOuter.Transparency = 0.35
-	sOuter.Parent = outerRing
-
-	local innerRing = Instance.new("Frame")
-	innerRing.Size = UDim2.fromOffset(86, 32)
-	innerRing.Position = UDim2.fromScale(0.5, 0.5)
-	innerRing.AnchorPoint = Vector2.new(0.5, 0.5)
-	innerRing.BackgroundTransparency = 1
-	innerRing.Visible = false
-	innerRing.Parent = holder
-	addCorner(innerRing, 7)
-	local sInner = Instance.new("UIStroke")
-	sInner.Color = SILVER_LIGHT
-	sInner.Thickness = 1
-	sInner.Transparency = 0.55
-	sInner.Parent = innerRing
+	applySilverStroke(outerRing, 1, 0.4)
 
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.fromOffset(82, 28)
 	btn.Position = UDim2.fromScale(0.5, 0.5)
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
-	btn.BackgroundColor3 = BG_BTN_OFF
+	btn.BackgroundColor3 = t.control
 	btn.BorderSizePixel = 0
 	btn.Text = "OFF"
-	btn.TextColor3 = TEXT_WHITE
+	btn.TextColor3 = t.text
 	btn.Font = FONT_TITLE
 	btn.TextSize = 12
 	btn.Parent = holder
 	addCorner(btn, 6)
-	applyMetallicSilverStroke(btn, 1, 0.35)
+	applySilverStroke(btn, 1, 0.35)
 
 	UIRefs.ToggleButtons[stateKey] = btn
-	UIRefs.ToggleRings[stateKey] = { outer = outerRing, inner = innerRing, glow = glow }
+	UIRefs.ToggleRings[stateKey] = { outer = outerRing, glow = glow }
 	return btn
 end
 
 local function addAutoFeatureRow(parent, stateKey, order)
+	local t = currentTheme()
 	local meta = AutoFeatureMeta[stateKey]
 
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = order
 	row.Parent = parent
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.54, -10, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = meta.label
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local keyLbl = Instance.new("TextLabel")
 	keyLbl.Size = UDim2.fromOffset(76, 26)
 	keyLbl.Position = UDim2.new(1, -184, 0.5, -13)
-	keyLbl.BackgroundColor3 = BG_INPUT
+	keyLbl.BackgroundColor3 = t.primary
 	keyLbl.BorderSizePixel = 0
 	keyLbl.Text = meta.keyLabel
-	keyLbl.TextColor3 = TEXT_SOFT
+	keyLbl.TextColor3 = t.muted
 	keyLbl.Font = FONT_BODY
 	keyLbl.TextSize = 12
 	keyLbl.Parent = row
+	registerThemed(keyLbl, "primary")
+	registerThemed(keyLbl, "muted")
 	addCorner(keyLbl, 5)
-	applyMetallicSilverStroke(keyLbl, 1, 0.55)
+	applySilverStroke(keyLbl, 1, 0.55)
 
 	local btn = createConcentricToggle(row, stateKey)
 	btn.MouseButton1Click:Connect(function()
@@ -1487,40 +1444,45 @@ local function addAutoFeatureRow(parent, stateKey, order)
 end
 
 local function addToggleRow(parent, labelText, stateKey, order, liteEligible, keyTag)
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = order
 	row.Parent = parent
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.54, -10, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	if keyTag then
 		local keyLbl = Instance.new("TextLabel")
 		keyLbl.Size = UDim2.fromOffset(76, 26)
 		keyLbl.Position = UDim2.new(1, -184, 0.5, -13)
-		keyLbl.BackgroundColor3 = BG_INPUT
+		keyLbl.BackgroundColor3 = t.primary
 		keyLbl.BorderSizePixel = 0
 		keyLbl.Text = keyTag
-		keyLbl.TextColor3 = TEXT_SOFT
+		keyLbl.TextColor3 = t.muted
 		keyLbl.Font = FONT_BODY
 		keyLbl.TextSize = 12
 		keyLbl.Parent = row
+		registerThemed(keyLbl, "primary")
+		registerThemed(keyLbl, "muted")
 		addCorner(keyLbl, 5)
-		applyMetallicSilverStroke(keyLbl, 1, 0.55)
+		applySilverStroke(keyLbl, 1, 0.55)
 	end
 
 	local btn = createConcentricToggle(row, stateKey)
@@ -1537,64 +1499,73 @@ local function addToggleRow(parent, labelText, stateKey, order, liteEligible, ke
 end
 
 local function addEditableNumberRow(parent, labelText, getValueFn, setValueFn, stepAmount, minVal, maxVal, formatTextFn, parseInputFn, order, liteEligible)
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = order
 	row.Parent = parent
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.50, -10, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local minusBtn = Instance.new("TextButton")
 	minusBtn.Size = UDim2.fromOffset(30, 28)
 	minusBtn.Position = UDim2.new(1, -166, 0.5, -14)
-	minusBtn.BackgroundColor3 = BG_BTN_OFF
+	minusBtn.BackgroundColor3 = t.control
 	minusBtn.BorderSizePixel = 0
 	minusBtn.Text = "-"
-	minusBtn.TextColor3 = ROOT_GLOW
+	minusBtn.TextColor3 = t.text
 	minusBtn.Font = FONT_TITLE
 	minusBtn.TextSize = 15
 	minusBtn.Parent = row
+	registerThemed(minusBtn, "control")
+	registerThemed(minusBtn, "text")
 	addCorner(minusBtn, 5)
-	applyMetallicSilverStroke(minusBtn, 1, 0.4)
+	applySilverStroke(minusBtn, 1, 0.4)
 
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.fromOffset(94, 28)
 	box.Position = UDim2.new(1, -130, 0.5, -14)
-	box.BackgroundColor3 = BG_INPUT
+	box.BackgroundColor3 = t.primary
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = formatTextFn(getValueFn())
-	box.TextColor3 = TEXT_WHITE
+	box.TextColor3 = t.text
 	box.Font = FONT_BODY
 	box.TextSize = 13
 	box.Parent = row
+	registerThemed(box, "primary")
+	registerThemed(box, "text")
 	addCorner(box, 5)
-	applyMetallicSilverStroke(box, 1, 0.45)
+	applySilverStroke(box, 1, 0.45)
 
 	local plusBtn = Instance.new("TextButton")
 	plusBtn.Size = UDim2.fromOffset(30, 28)
 	plusBtn.Position = UDim2.new(1, -32, 0.5, -14)
-	plusBtn.BackgroundColor3 = ROOT_ACTIVE
+	plusBtn.BackgroundColor3 = t.accent
 	plusBtn.BorderSizePixel = 0
 	plusBtn.Text = "+"
-	plusBtn.TextColor3 = TEXT_WHITE
+	plusBtn.TextColor3 = t.text
 	plusBtn.Font = FONT_TITLE
 	plusBtn.TextSize = 15
 	plusBtn.Parent = row
+	registerThemed(plusBtn, "accentBg")
+	registerThemed(plusBtn, "text")
 	addCorner(plusBtn, 5)
 
 	local function syncBox()
@@ -1634,42 +1605,47 @@ local function addEditableNumberRow(parent, labelText, getValueFn, setValueFn, s
 end
 
 local function addCalcInputRow(parent, labelText, initialText, placeholderText, onChangedFn, order)
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = order
 	row.Parent = parent
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.54, -10, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 13
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.new(0.43, -10, 0, 28)
 	box.Position = UDim2.new(0.56, 0, 0.5, -14)
-	box.BackgroundColor3 = BG_INPUT
+	box.BackgroundColor3 = t.primary
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.PlaceholderText = placeholderText or ""
-	box.PlaceholderColor3 = TEXT_SOFT
+	box.PlaceholderColor3 = t.muted
 	box.Text = initialText
-	box.TextColor3 = TEXT_WHITE
+	box.TextColor3 = t.text
 	box.Font = FONT_BODY
 	box.TextSize = 13
 	box.Parent = row
+	registerThemed(box, "primary")
+	registerThemed(box, "text")
 	addCorner(box, 5)
-	applyMetallicSilverStroke(box, 1, 0.45)
+	applySilverStroke(box, 1, 0.45)
 
 	box.FocusLost:Connect(function()
 		onChangedFn(box.Text)
@@ -1681,10 +1657,12 @@ local function addCalcInputRow(parent, labelText, initialText, placeholderText, 
 	return box
 end
 
+-- Tabs
 local autoPage = createTabButton("AUTO", "AUTO", 1, 3)
 local calcPage = createTabButton("Calculator", "CALCULATOR", 2, 3)
 local settingsPage = createTabButton("Settings", "SETTINGS", 3, 3)
 
+-- AUTO Tab
 addSectionHeader(autoPage, "Movements", 1)
 addAutoFeatureRow(autoPage, "AutoMove", 2)
 addAutoFeatureRow(autoPage, "AutoJump", 3)
@@ -1701,42 +1679,48 @@ addSectionHeader(autoPage, "Toggles", 11)
 addAutoFeatureRow(autoPage, "WalkRun", 12)
 addAutoFeatureRow(autoPage, "AuraToggle", 13)
 
+-- CALCULATOR Tab (Restored Stat Calculator + Token Per Minute Calculator)
 addSectionHeader(calcPage, "Quick Mode Stat Calculator", 1)
 
 local statSelectorBtn = nil
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = 2
 	row.Parent = calcPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.45, -10, 1, 0)
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = "Stat"
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	statSelectorBtn = Instance.new("TextButton")
 	statSelectorBtn.Size = UDim2.new(0.51, -10, 0, 28)
 	statSelectorBtn.Position = UDim2.new(0.48, 0, 0.5, -14)
-	statSelectorBtn.BackgroundColor3 = BG_BTN_OFF
+	statSelectorBtn.BackgroundColor3 = t.control
 	statSelectorBtn.BorderSizePixel = 0
 	statSelectorBtn.Text = STAT_LIST[State.CalcStatIndex] .. " >"
-	statSelectorBtn.TextColor3 = ROOT_GLOW
+	statSelectorBtn.TextColor3 = t.text
 	statSelectorBtn.Font = FONT_TITLE
 	statSelectorBtn.TextSize = 13
 	statSelectorBtn.Parent = row
+	registerThemed(statSelectorBtn, "control")
+	registerThemed(statSelectorBtn, "text")
 	addCorner(statSelectorBtn, 5)
-	applyMetallicSilverStroke(statSelectorBtn, 1, 0.35)
+	applySilverStroke(statSelectorBtn, 1, 0.35)
 
 	statSelectorBtn.MouseButton1Click:Connect(function()
 		State.CalcStatIndex = (State.CalcStatIndex % #STAT_LIST) + 1
@@ -1754,33 +1738,74 @@ addCalcInputRow(calcPage, "Current Stat", State.CalcCurrentRaw, "0", function(tx
 	State.CalcCurrentRaw = txt
 end, 4)
 
-addCalcInputRow(calcPage, "Target Stat", State.CalcTargetRaw, "e.g. 1M, 10Qa", function(txt)
+addCalcInputRow(calcPage, "Target Stat", State.CalcTargetRaw, "e.g. 1M, 1Qa, 1Sx", function(txt)
 	State.CalcTargetRaw = txt
 end, 5)
 
-local calcResultLabel = nil
+local statResultLabel = nil
 do
+	local t = currentTheme()
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, -10, 0, 128)
-	card.BackgroundColor3 = BG_ROW
+	card.BackgroundColor3 = t.surface
 	card.BorderSizePixel = 0
 	card.LayoutOrder = 6
 	card.Parent = calcPage
+	registerThemed(card, "surface")
 	addCorner(card, 8)
-	applyMetallicSilverStroke(card, 1.5, 0.15)
+	applySilverStroke(card, 1.4, 0.25)
 
-	calcResultLabel = Instance.new("TextLabel")
-	calcResultLabel.Size = UDim2.new(1, -20, 1, -14)
-	calcResultLabel.Position = UDim2.fromOffset(10, 7)
-	calcResultLabel.BackgroundTransparency = 1
-	calcResultLabel.Text = "Calculating..."
-	calcResultLabel.TextColor3 = TEXT_WHITE
-	calcResultLabel.Font = FONT_BODY
-	calcResultLabel.TextSize = 13
-	calcResultLabel.TextWrapped = true
-	calcResultLabel.TextXAlignment = Enum.TextXAlignment.Left
-	calcResultLabel.TextYAlignment = Enum.TextYAlignment.Top
-	calcResultLabel.Parent = card
+	statResultLabel = Instance.new("TextLabel")
+	statResultLabel.Size = UDim2.new(1, -20, 1, -14)
+	statResultLabel.Position = UDim2.fromOffset(10, 7)
+	statResultLabel.BackgroundTransparency = 1
+	statResultLabel.Text = "Calculating..."
+	statResultLabel.TextColor3 = t.text
+	statResultLabel.Font = FONT_BODY
+	statResultLabel.TextSize = 13
+	statResultLabel.TextWrapped = true
+	statResultLabel.TextXAlignment = Enum.TextXAlignment.Left
+	statResultLabel.TextYAlignment = Enum.TextYAlignment.Top
+	statResultLabel.Parent = card
+	registerThemed(statResultLabel, "text")
+end
+
+addSectionHeader(calcPage, "Token Per Minute (TPM) Calculator", 7)
+
+addCalcInputRow(calcPage, "Tokens Per Minute (TPM)", State.CalcTpmRaw, "e.g. 500, 1.2K", function(txt)
+	State.CalcTpmRaw = txt
+end, 8)
+
+addCalcInputRow(calcPage, "Hours to AFK", State.CalcHoursRaw, "e.g. 8", function(txt)
+	State.CalcHoursRaw = txt
+end, 9)
+
+local tpmResultLabel = nil
+do
+	local t = currentTheme()
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -10, 0, 88)
+	card.BackgroundColor3 = t.surface
+	card.BorderSizePixel = 0
+	card.LayoutOrder = 10
+	card.Parent = calcPage
+	registerThemed(card, "surface")
+	addCorner(card, 8)
+	applySilverStroke(card, 1.4, 0.25)
+
+	tpmResultLabel = Instance.new("TextLabel")
+	tpmResultLabel.Size = UDim2.new(1, -20, 1, -14)
+	tpmResultLabel.Position = UDim2.fromOffset(10, 7)
+	tpmResultLabel.BackgroundTransparency = 1
+	tpmResultLabel.Text = "Calculating..."
+	tpmResultLabel.TextColor3 = t.text
+	tpmResultLabel.Font = FONT_BODY
+	tpmResultLabel.TextSize = 13
+	tpmResultLabel.TextWrapped = true
+	tpmResultLabel.TextXAlignment = Enum.TextXAlignment.Left
+	tpmResultLabel.TextYAlignment = Enum.TextYAlignment.Center
+	tpmResultLabel.Parent = card
+	registerThemed(tpmResultLabel, "text")
 end
 
 UIRefs.CalcUpdateFn = function()
@@ -1791,53 +1816,119 @@ UIRefs.CalcUpdateFn = function()
 
 	local tickSeconds = STAT_TICK_SECONDS[statName] or 0.72
 	local ticksPerSec = 1 / tickSeconds
-	local gainPerTick = parseStatNumber(State.CalcGainRaw)
-	local currentStat = parseStatNumber(State.CalcCurrentRaw) or 0
-	local targetStat = parseStatNumber(State.CalcTargetRaw) or 0
+	local gainPerTick = parseNumberWithSuffix(State.CalcGainRaw)
+	local currentStat = parseNumberWithSuffix(State.CalcCurrentRaw) or 0
+	local targetStat = parseNumberWithSuffix(State.CalcTargetRaw) or 0
 
-	if not gainPerTick or gainPerTick <= 0 then
-		if calcResultLabel then
-			calcResultLabel.Text = string.format("[%s  %.2fs/t  %.2f t/s]\nEnter A Valid Positive Gain Per Tick (e.g. 1M, 500K, 10T).", statName, tickSeconds, ticksPerSec)
+	if statResultLabel then
+		if not gainPerTick or gainPerTick <= 0 then
+			statResultLabel.Text = string.format("[%s  %.2fs/t  %.2f t/s]\nEnter A Valid Positive Gain Per Tick (e.g. 1M, 500K, 10T).", statName, tickSeconds, ticksPerSec)
+		else
+			local remaining = math.max(0, targetStat - currentStat)
+			local ticksNeeded = (remaining > 0) and math.ceil(remaining / gainPerTick) or 0
+			local totalSeconds = ticksNeeded * tickSeconds
+
+			local perSecond = gainPerTick / tickSeconds
+			local perMinute = perSecond * 60
+			local perHour = perSecond * 3600
+			local timeText = (remaining <= 0) and "Done (target reached)" or formatDurationShort(totalSeconds)
+
+			statResultLabel.Text = string.format(
+				"[%s  %.2fs/t  %.2f t/s]  Time: %s\nPer Tick: +%s  |  Per Second: %s  |  Per Minute: %s\nPer Hour: %s  |  Remaining: %s  |  Ticks Needed: %s",
+				statName,
+				tickSeconds,
+				ticksPerSec,
+				timeText,
+				formatCompact(gainPerTick),
+				formatCompact(perSecond),
+				formatCompact(perMinute),
+				formatCompact(perHour),
+				formatCompact(remaining),
+				formatCompact(ticksNeeded)
+			)
 		end
-		return
 	end
 
-	local remaining = math.max(0, targetStat - currentStat)
-	local ticksNeeded = (remaining > 0) and math.ceil(remaining / gainPerTick) or 0
-	local totalSeconds = ticksNeeded * tickSeconds
-
-	local perSecond = gainPerTick / tickSeconds
-	local perMinute = perSecond * 60
-	local perHour = perSecond * 3600
-
-	if calcResultLabel then
-		calcResultLabel.Text = string.format(
-			"[%s  %.2fs/t  %.2f t/s]  Time: %s\nPer Tick: +%s  |  Per Second: %s  |  Per Minute: %s\nPer Hour: %s  |  Remaining: %s  |  Ticks Needed: %s",
-			statName,
-			tickSeconds,
-			ticksPerSec,
-			formatDurationShort(totalSeconds),
-			formatCompactStat(gainPerTick),
-			formatCompactStat(perSecond),
-			formatCompactStat(perMinute),
-			formatCompactStat(perHour),
-			formatCompactStat(remaining),
-			formatCompactStat(ticksNeeded)
-		)
+	local tpm = parseNumberWithSuffix(State.CalcTpmRaw)
+	local hours = parseNumberWithSuffix(State.CalcHoursRaw)
+	if tpmResultLabel then
+		if not tpm or tpm < 0 or not hours or hours < 0 then
+			tpmResultLabel.Text = "Enter valid non-negative numbers for TPM and Hours (e.g., 500 TPM and 8 hours)."
+		else
+			local perHour = tpm * 60
+			local totalTokens = perHour * hours
+			tpmResultLabel.Text = string.format(
+				"Tokens / Hour:  %s  (%s x 60)\nTotal (%s hr):  %s tokens",
+				formatCompact(perHour),
+				formatCompact(tpm),
+				formatCompact(hours),
+				formatCompact(totalTokens)
+			)
+		end
 	end
 end
 
+-- SETTINGS Tab
 addSectionHeader(settingsPage, "Settings", 1)
 
+-- Theme Picker
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
 	row.LayoutOrder = 2
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
+	table.insert(UIRefs.LiteSettingsRows, row)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.55, -10, 1, 0)
+	lbl.Position = UDim2.fromOffset(12, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "Theme (10 Presets)"
+	lbl.TextColor3 = t.text
+	lbl.Font = FONT_BODY
+	lbl.TextSize = 14
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = row
+	registerThemed(lbl, "text")
+
+	local themeBtn = Instance.new("TextButton")
+	themeBtn.Size = UDim2.fromOffset(130, 28)
+	themeBtn.Position = UDim2.new(1, -140, 0.5, -14)
+	themeBtn.BackgroundColor3 = t.control
+	themeBtn.BorderSizePixel = 0
+	themeBtn.Text = t.name .. " >"
+	themeBtn.TextColor3 = t.text
+	themeBtn.Font = FONT_TITLE
+	themeBtn.TextSize = 13
+	themeBtn.Parent = row
+	addCorner(themeBtn, 5)
+	applySilverStroke(themeBtn, 1, 0.35)
+	UIRefs.ThemeBtn = themeBtn
+
+	themeBtn.MouseButton1Click:Connect(function()
+		State.ThemeIndex = (State.ThemeIndex % #THEMES) + 1
+		applyTheme()
+	end)
+end
+
+-- Device Mode
+do
+	local t = currentTheme()
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -10, 0, 44)
+	row.BackgroundColor3 = t.surface
+	row.BorderSizePixel = 0
+	row.LayoutOrder = 3
+	row.Parent = settingsPage
+	registerThemed(row, "surface")
+	addCorner(row, 7)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.LiteSettingsRows, row)
 
 	local lbl = Instance.new("TextLabel")
@@ -1845,91 +1936,30 @@ do
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = "Device Mode (Full / Lite)"
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local modeBtn = Instance.new("TextButton")
 	modeBtn.Size = UDim2.fromOffset(110, 28)
 	modeBtn.Position = UDim2.new(1, -120, 0.5, -14)
-	modeBtn.BackgroundColor3 = BG_BTN_OFF
+	modeBtn.BackgroundColor3 = t.control
 	modeBtn.BorderSizePixel = 0
 	modeBtn.Text = State.DeviceMode
-	modeBtn.TextColor3 = TEXT_WHITE
+	modeBtn.TextColor3 = t.text
 	modeBtn.Font = FONT_TITLE
 	modeBtn.TextSize = 13
 	modeBtn.Parent = row
+	registerThemed(modeBtn, "text")
 	addCorner(modeBtn, 5)
-	applyMetallicSilverStroke(modeBtn, 1, 0.35)
+	applySilverStroke(modeBtn, 1, 0.35)
 	UIRefs.DeviceModeBtn = modeBtn
 
 	modeBtn.MouseButton1Click:Connect(function()
 		setDeviceMode((State.DeviceMode == "Full") and "Lite" or "Full")
-	end)
-end
-
-addToggleRow(settingsPage, "Auto Clicker (Cursor)", "AutoClickerEnabled", 3, true)
-
-addEditableNumberRow(
-	settingsPage,
-	"Auto Click Interval",
-	function() return State.AutoClickInterval end,
-	function(v) State.AutoClickInterval = tonumber(string.format("%.2f", v)) or v end,
-	0.02,
-	0.03,
-	5.00,
-	function(v) return string.format("%.2fs", v) end,
-	function(txt)
-		local cleaned = txt:gsub("s", ""):gsub("^%s+", ""):gsub("%s+$", "")
-		return tonumber(cleaned)
-	end,
-	4,
-	true
-)
-
-do
-	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
-	row.BorderSizePixel = 0
-	row.LayoutOrder = 5
-	row.Parent = settingsPage
-	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
-	table.insert(UIRefs.LiteSettingsRows, row)
-
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.62, -10, 1, 0)
-	lbl.Position = UDim2.fromOffset(12, 0)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = "Auto Clicker Cursor Position"
-	lbl.TextColor3 = TEXT_WHITE
-	lbl.Font = FONT_BODY
-	lbl.TextSize = 13
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.TextTruncate = Enum.TextTruncate.AtEnd
-	lbl.Parent = row
-
-	local centerBtn = Instance.new("TextButton")
-	centerBtn.Size = UDim2.fromOffset(110, 28)
-	centerBtn.Position = UDim2.new(1, -120, 0.5, -14)
-	centerBtn.BackgroundColor3 = BG_BTN_OFF
-	centerBtn.BorderSizePixel = 0
-	centerBtn.Text = "Center"
-	centerBtn.TextColor3 = ROOT_GLOW
-	centerBtn.Font = FONT_TITLE
-	centerBtn.TextSize = 12
-	centerBtn.Parent = row
-	addCorner(centerBtn, 5)
-	applyMetallicSilverStroke(centerBtn, 1, 0.35)
-
-	centerBtn.MouseButton1Click:Connect(function()
-		State.AutoClickPosX = nil
-		State.AutoClickPosY = nil
-		syncClickCursorPosition()
-		updateClickCursorVisibility()
 	end)
 end
 
@@ -1946,19 +1976,21 @@ addEditableNumberRow(
 		local cleaned = txt:gsub("s", ""):gsub("^%s+", ""):gsub("%s+$", "")
 		return tonumber(cleaned)
 	end,
-	6,
+	7,
 	true
 )
 
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
-	row.LayoutOrder = 7
+	row.LayoutOrder = 8
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.LiteSettingsRows, row)
 
 	local lbl = Instance.new("TextLabel")
@@ -1966,56 +1998,63 @@ do
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = "Jump Interval (Def 0.15s)"
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 13
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.fromOffset(78, 28)
 	box.Position = UDim2.new(1, -200, 0.5, -14)
-	box.BackgroundColor3 = BG_INPUT
+	box.BackgroundColor3 = t.primary
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.Text = string.format("%.2fs", State.JumpInterval)
-	box.TextColor3 = TEXT_WHITE
+	box.TextColor3 = t.text
 	box.Font = FONT_BODY
 	box.TextSize = 13
 	box.Parent = row
+	registerThemed(box, "primary")
+	registerThemed(box, "text")
 	addCorner(box, 5)
-	applyMetallicSilverStroke(box, 1, 0.45)
+	applySilverStroke(box, 1, 0.45)
 
 	local okBtn = Instance.new("TextButton")
 	okBtn.Size = UDim2.fromOffset(42, 28)
 	okBtn.Position = UDim2.new(1, -116, 0.5, -14)
-	okBtn.BackgroundColor3 = BG_BTN_OFF
+	okBtn.BackgroundColor3 = t.control
 	okBtn.BorderSizePixel = 0
 	okBtn.Text = "OK"
-	okBtn.TextColor3 = ROOT_GLOW
+	okBtn.TextColor3 = t.text
 	okBtn.Font = FONT_TITLE
 	okBtn.TextSize = 12
 	okBtn.Parent = row
+	registerThemed(okBtn, "control")
+	registerThemed(okBtn, "text")
 	addCorner(okBtn, 5)
-	applyMetallicSilverStroke(okBtn, 1, 0.35)
+	applySilverStroke(okBtn, 1, 0.35)
 
 	local toggleBtn = Instance.new("TextButton")
 	toggleBtn.Size = UDim2.fromOffset(66, 28)
 	toggleBtn.Position = UDim2.new(1, -68, 0.5, -14)
-	toggleBtn.BackgroundColor3 = BG_BTN_OFF
+	toggleBtn.BackgroundColor3 = t.control
 	toggleBtn.BorderSizePixel = 0
 	toggleBtn.Text = "OFF"
-	toggleBtn.TextColor3 = TEXT_WHITE
+	toggleBtn.TextColor3 = t.text
 	toggleBtn.Font = FONT_TITLE
 	toggleBtn.TextSize = 12
 	toggleBtn.Parent = row
+	registerThemed(toggleBtn, "text")
 	addCorner(toggleBtn, 5)
 
 	local function syncJumpIntervalUI()
+		local cur = currentTheme()
 		box.Text = string.format("%.2fs", State.JumpInterval)
 		toggleBtn.Text = State.CustomJumpInterval and "ON" or "OFF"
-		toggleBtn.BackgroundColor3 = State.CustomJumpInterval and ROOT_ACTIVE or BG_BTN_OFF
+		toggleBtn.BackgroundColor3 = State.CustomJumpInterval and cur.accent or cur.control
 	end
 
 	local function commitJumpInterval()
@@ -2038,19 +2077,21 @@ do
 	table.insert(UIRefs.NumberSyncFns, syncJumpIntervalUI)
 end
 
-addToggleRow(settingsPage, "No Clip", "NoClip", 8, true, State.NoClipKey.Name)
-addToggleRow(settingsPage, "Full Bright", "FullBright", 9, true)
-addToggleRow(settingsPage, "Night Mode", "NightMode", 10, true)
+addToggleRow(settingsPage, "No Clip", "NoClip", 9, true, State.NoClipKey.Name)
+addToggleRow(settingsPage, "Full Bright", "FullBright", 10, true)
+addToggleRow(settingsPage, "Night Mode", "NightMode", 11, true)
 
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 44)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
-	row.LayoutOrder = 11
+	row.LayoutOrder = 12
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.FullOnlySettingsRows, row)
 
 	local lbl = Instance.new("TextLabel")
@@ -2058,24 +2099,27 @@ do
 	lbl.Position = UDim2.fromOffset(12, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = "UI Toggle"
-	lbl.TextColor3 = TEXT_WHITE
+	lbl.TextColor3 = t.text
 	lbl.Font = FONT_BODY
 	lbl.TextSize = 14
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = row
+	registerThemed(lbl, "text")
 
 	local keyBtn = Instance.new("TextButton")
 	keyBtn.Size = UDim2.fromOffset(138, 28)
 	keyBtn.Position = UDim2.new(1, -148, 0.5, -14)
-	keyBtn.BackgroundColor3 = BG_BTN_OFF
+	keyBtn.BackgroundColor3 = t.control
 	keyBtn.BorderSizePixel = 0
 	keyBtn.Text = "Key: " .. State.UiToggleKey.Name
-	keyBtn.TextColor3 = ROOT_GLOW
+	keyBtn.TextColor3 = t.text
 	keyBtn.Font = FONT_TITLE
 	keyBtn.TextSize = 12
 	keyBtn.Parent = row
+	registerThemed(keyBtn, "control")
+	registerThemed(keyBtn, "text")
 	addCorner(keyBtn, 5)
-	applyMetallicSilverStroke(keyBtn, 1, 0.35)
+	applySilverStroke(keyBtn, 1, 0.35)
 
 	UIRefs.KeybindButtons["UiToggle"] = keyBtn
 	keyBtn.MouseButton1Click:Connect(function()
@@ -2100,33 +2144,37 @@ addEditableNumberRow(
 		local cleaned = txt:gsub("%%", ""):gsub("^%s+", ""):gsub("%s+$", "")
 		return tonumber(cleaned)
 	end,
-	12,
+	13,
 	false
 )
 
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 46)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
-	row.LayoutOrder = 13
+	row.LayoutOrder = 14
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.FullOnlySettingsRows, row)
 
 	local copyBtn = Instance.new("TextButton")
 	copyBtn.Size = UDim2.new(1, -16, 0, 32)
 	copyBtn.Position = UDim2.fromOffset(8, 7)
-	copyBtn.BackgroundColor3 = BG_BTN_OFF
+	copyBtn.BackgroundColor3 = t.control
 	copyBtn.BorderSizePixel = 0
 	copyBtn.Text = "Copy Wiki Link (superpowertrainingsimulator.wiki)"
-	copyBtn.TextColor3 = ROOT_GLOW
+	copyBtn.TextColor3 = t.text
 	copyBtn.Font = FONT_TITLE
 	copyBtn.TextSize = 13
 	copyBtn.Parent = row
+	registerThemed(copyBtn, "control")
+	registerThemed(copyBtn, "text")
 	addCorner(copyBtn, 6)
-	applyMetallicSilverStroke(copyBtn, 1, 0.35)
+	applySilverStroke(copyBtn, 1, 0.35)
 
 	copyBtn.MouseButton1Click:Connect(function()
 		if CopyToClipboard then
@@ -2146,40 +2194,46 @@ do
 end
 
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 46)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
-	row.LayoutOrder = 14
+	row.LayoutOrder = 15
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.FullOnlySettingsRows, row)
 
 	local stopBtn = Instance.new("TextButton")
 	stopBtn.Size = UDim2.new(1, -16, 0, 32)
 	stopBtn.Position = UDim2.fromOffset(8, 7)
-	stopBtn.BackgroundColor3 = ROOT_ACTIVE
+	stopBtn.BackgroundColor3 = t.accent
 	stopBtn.BorderSizePixel = 0
 	stopBtn.Text = "STOP ALL"
-	stopBtn.TextColor3 = TEXT_WHITE
+	stopBtn.TextColor3 = t.text
 	stopBtn.Font = FONT_TITLE
 	stopBtn.TextSize = 13
 	stopBtn.Parent = row
+	registerThemed(stopBtn, "accentBg")
+	registerThemed(stopBtn, "text")
 	addCorner(stopBtn, 6)
-	applyMetallicSilverStroke(stopBtn, 1, 0.25)
+	applySilverStroke(stopBtn, 1, 0.25)
 	stopBtn.MouseButton1Click:Connect(stopAllAutomations)
 end
 
 do
+	local t = currentTheme()
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, -10, 0, 46)
-	row.BackgroundColor3 = BG_ROW
+	row.BackgroundColor3 = t.surface
 	row.BorderSizePixel = 0
-	row.LayoutOrder = 15
+	row.LayoutOrder = 16
 	row.Parent = settingsPage
+	registerThemed(row, "surface")
 	addCorner(row, 7)
-	applyMetallicSilverStroke(row, 1, 0.45)
+	applySilverStroke(row, 1, 0.45)
 	table.insert(UIRefs.LiteSettingsRows, row)
 
 	local termBtn = Instance.new("TextButton")
@@ -2188,74 +2242,67 @@ do
 	termBtn.BackgroundColor3 = Color3.fromRGB(120, 28, 36)
 	termBtn.BorderSizePixel = 0
 	termBtn.Text = "TERMINATE SCRIPT"
-	termBtn.TextColor3 = TEXT_WHITE
+	termBtn.TextColor3 = Color3.fromRGB(248, 248, 250)
 	termBtn.Font = FONT_TITLE
 	termBtn.TextSize = 13
 	termBtn.Parent = row
 	addCorner(termBtn, 6)
-	applyMetallicSilverStroke(termBtn, 1, 0.25)
+	applySilverStroke(termBtn, 1, 0.25)
 	termBtn.MouseButton1Click:Connect(terminateScript)
 end
 
+-- Footer
 local footer = Instance.new("Frame")
 footer.Name = "FooterStrip"
 footer.Size = UDim2.new(1, -24, 0, 28)
 footer.Position = UDim2.new(0, 12, 1, -40)
-footer.BackgroundColor3 = BG_FOOTER
+footer.BackgroundColor3 = currentTheme().surface
 footer.BorderSizePixel = 0
 footer.ZIndex = 7
 footer.Parent = mainFrame
+registerThemed(footer, "surface")
 addCorner(footer, 7)
-applyMetallicSilverStroke(footer, 1, 0.5)
+applySilverStroke(footer, 1, 0.45)
 
 local statusLbl = Instance.new("TextLabel")
-statusLbl.Size = UDim2.new(0.32, 0, 1, 0)
+statusLbl.Size = UDim2.new(0.45, 0, 1, 0)
 statusLbl.Position = UDim2.fromOffset(10, 0)
 statusLbl.BackgroundTransparency = 1
 statusLbl.Text = "STATUS: READY"
-statusLbl.TextColor3 = ROOT_GLOW
+statusLbl.TextColor3 = currentTheme().text
 statusLbl.Font = FONT_BODY
 statusLbl.TextSize = 11
 statusLbl.TextXAlignment = Enum.TextXAlignment.Left
 statusLbl.ZIndex = 8
 statusLbl.Parent = footer
+registerThemed(statusLbl, "text")
 UIRefs.StatusLabel = statusLbl
 
 local modeLbl = Instance.new("TextLabel")
-modeLbl.Size = UDim2.new(0.32, 0, 1, 0)
-modeLbl.Position = UDim2.fromScale(0.34, 0)
+modeLbl.Size = UDim2.new(0.45, -10, 1, 0)
+modeLbl.Position = UDim2.new(0.55, 0, 0, 0)
 modeLbl.BackgroundTransparency = 1
 modeLbl.Text = "MODE: " .. (State.DeviceMode == "Lite" and "LITE" or "FULL")
-modeLbl.TextColor3 = TEXT_SOFT
+modeLbl.TextColor3 = currentTheme().muted
 modeLbl.Font = FONT_BODY
 modeLbl.TextSize = 11
-modeLbl.TextXAlignment = Enum.TextXAlignment.Center
+modeLbl.TextXAlignment = Enum.TextXAlignment.Right
 modeLbl.ZIndex = 8
 modeLbl.Parent = footer
+registerThemed(modeLbl, "muted")
 UIRefs.ModeFooterLabel = modeLbl
 
-local creditLbl = Instance.new("TextLabel")
-creditLbl.Size = UDim2.new(0.32, -10, 1, 0)
-creditLbl.Position = UDim2.new(0.68, 0, 0, 0)
-creditLbl.BackgroundTransparency = 1
-creditLbl.Text = "BY MCU"
-creditLbl.TextColor3 = SILVER_LIGHT
-creditLbl.Font = FONT_BODY
-creditLbl.TextSize = 11
-creditLbl.TextXAlignment = Enum.TextXAlignment.Right
-creditLbl.ZIndex = 8
-creditLbl.Parent = footer
-
+-- Splash Screen
 local function playSplashThenOpen(duration)
 	if State.ScriptTerminated then
 		return
 	end
+	local t = currentTheme()
 	splashToken += 1
 	local myToken = splashToken
 	splashActive = true
 	mainFrame.Visible = false
 	floatingBtn.Visible = false
-	updateClickCursorVisibility()
 
 	if activeSkipBtn and activeSkipBtn.Parent then
 		activeSkipBtn:Destroy()
@@ -2263,38 +2310,37 @@ local function playSplashThenOpen(duration)
 	end
 
 	local splashFrame = Instance.new("Frame")
-	splashFrame.Name = "DoomsdaySplash"
+	splashFrame.Name = "AutopilotSplash"
 	splashFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	splashFrame.Size = UDim2.fromOffset(468, 286)
+	splashFrame.Size = UDim2.fromOffset(420, 236)
 	splashFrame.Position = UDim2.fromScale(0.5, 0.5)
-	splashFrame.BackgroundColor3 = BG_MAIN
-	splashFrame.BackgroundTransparency = 0
+	splashFrame.BackgroundColor3 = t.primary
 	splashFrame.BorderSizePixel = 0
 	splashFrame.ClipsDescendants = true
 	splashFrame.ZIndex = 50
 	splashFrame.Parent = screenGui
 	addCorner(splashFrame, 14)
-	applyMetallicSilverStroke(splashFrame, 2, 0.05)
+	applySilverStroke(splashFrame, 2, 0.15)
 
 	local splashScale = Instance.new("UIScale")
-	splashScale.Scale = (State.DeviceMode == "Lite") and 0.78 or 1.0
+	splashScale.Scale = (State.DeviceMode == "Lite") and 0.80 or 1.0
 	splashScale.Parent = splashFrame
 
 	local skipSplashBtn = Instance.new("TextButton")
 	skipSplashBtn.Name = "SkipSplashButton"
 	skipSplashBtn.AnchorPoint = Vector2.new(0, 1)
 	skipSplashBtn.Size = UDim2.fromOffset(78, 30)
-	skipSplashBtn.Position = UDim2.new(0.5, 156, 0.5, -151)
-	skipSplashBtn.BackgroundColor3 = BG_HEADER
+	skipSplashBtn.Position = UDim2.new(0.5, 132, 0.5, -126)
+	skipSplashBtn.BackgroundColor3 = t.surface
 	skipSplashBtn.BorderSizePixel = 0
 	skipSplashBtn.Text = "SKIP"
-	skipSplashBtn.TextColor3 = ROOT_GLOW
+	skipSplashBtn.TextColor3 = t.text
 	skipSplashBtn.Font = FONT_TITLE
 	skipSplashBtn.TextSize = 12
 	skipSplashBtn.ZIndex = 60
 	skipSplashBtn.Parent = screenGui
 	addCorner(skipSplashBtn, 7)
-	applyMetallicSilverStroke(skipSplashBtn, 1.2, 0.2)
+	applySilverStroke(skipSplashBtn, 1.2, 0.25)
 	activeSkipBtn = skipSplashBtn
 
 	local function finishSplash()
@@ -2318,89 +2364,47 @@ local function playSplashThenOpen(duration)
 
 	skipSplashBtn.MouseButton1Click:Connect(finishSplash)
 
-	createYggdrasilSigil(splashFrame, 68, UDim2.new(0.5, 0, 0, 48), Vector2.new(0.5, 0.5), 52)
+	createFlightYokeIcon(splashFrame, 68, UDim2.new(0.5, 0, 0, 56), Vector2.new(0.5, 0.5), 52)
 
 	local splashTitle = Instance.new("TextLabel")
-	splashTitle.Size = UDim2.new(1, -32, 0, 28)
-	splashTitle.Position = UDim2.new(0.5, 0, 0, 90)
+	splashTitle.Size = UDim2.new(1, -32, 0, 32)
+	splashTitle.Position = UDim2.new(0.5, 0, 0, 102)
 	splashTitle.AnchorPoint = Vector2.new(0.5, 0)
 	splashTitle.BackgroundTransparency = 1
-	splashTitle.Text = "SPTS: Doomsday"
-	splashTitle.TextColor3 = TEXT_WHITE
+	splashTitle.Text = "The Autopilot"
+	splashTitle.TextColor3 = t.text
 	splashTitle.Font = FONT_TITLE
-	splashTitle.TextSize = 21
+	splashTitle.TextSize = 24
 	splashTitle.TextXAlignment = Enum.TextXAlignment.Center
 	splashTitle.ZIndex = 52
 	splashTitle.Parent = splashFrame
 
-	local byLabel = Instance.new("TextLabel")
-	byLabel.Size = UDim2.new(1, -32, 0, 16)
-	byLabel.Position = UDim2.new(0.5, 0, 0, 122)
-	byLabel.AnchorPoint = Vector2.new(0.5, 0)
-	byLabel.BackgroundTransparency = 1
-	byLabel.Text = "by"
-	byLabel.TextColor3 = SILVER_LIGHT
-	byLabel.Font = FONT_BODY
-	byLabel.TextSize = 12
-	byLabel.TextXAlignment = Enum.TextXAlignment.Center
-	byLabel.ZIndex = 52
-	byLabel.Parent = splashFrame
-
-	local mcuLabel = Instance.new("TextLabel")
-	mcuLabel.Name = "McuLabel"
-	mcuLabel.Size = UDim2.new(1, -32, 0, 28)
-	mcuLabel.Position = UDim2.new(0.5, 0, 0, 140)
-	mcuLabel.AnchorPoint = Vector2.new(0.5, 0)
-	mcuLabel.BackgroundTransparency = 1
-	mcuLabel.Text = "MCU"
-	mcuLabel.TextColor3 = ROOT_GLOW
-	mcuLabel.Font = FONT_TITLE
-	mcuLabel.TextSize = 21
-	mcuLabel.TextXAlignment = Enum.TextXAlignment.Center
-	mcuLabel.ZIndex = 53
-	mcuLabel.Parent = splashFrame
-
-	local subtitleSplash = Instance.new("TextLabel")
-	subtitleSplash.Size = UDim2.new(1, -32, 0, 20)
-	subtitleSplash.Position = UDim2.new(0.5, 0, 0, 170)
-	subtitleSplash.AnchorPoint = Vector2.new(0.5, 0)
-	subtitleSplash.BackgroundTransparency = 1
-	subtitleSplash.Text = "Macro Command Unit"
-	subtitleSplash.TextColor3 = TEXT_SOFT
-	subtitleSplash.Font = FONT_BODY
-	subtitleSplash.TextSize = 13
-	subtitleSplash.TextXAlignment = Enum.TextXAlignment.Center
-	subtitleSplash.ZIndex = 53
-	subtitleSplash.Parent = splashFrame
-
 	local barTrack = Instance.new("Frame")
-	barTrack.Name = "ProgressTrack"
-	barTrack.Size = UDim2.new(1, -56, 0, 14)
-	barTrack.Position = UDim2.new(0.5, 0, 0, 212)
+	barTrack.Size = UDim2.new(1, -56, 0, 12)
+	barTrack.Position = UDim2.new(0.5, 0, 0, 156)
 	barTrack.AnchorPoint = Vector2.new(0.5, 0)
-	barTrack.BackgroundColor3 = BG_INPUT
+	barTrack.BackgroundColor3 = t.surface
 	barTrack.BorderSizePixel = 0
 	barTrack.ClipsDescendants = true
 	barTrack.ZIndex = 52
 	barTrack.Parent = splashFrame
-	addCorner(barTrack, 7)
-	applyMetallicSilverStroke(barTrack, 1, 0.35)
+	addCorner(barTrack, 6)
+	applySilverStroke(barTrack, 1, 0.35)
 
 	local barFill = Instance.new("Frame")
-	barFill.Name = "ProgressFill"
 	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.BackgroundColor3 = ROOT_ACTIVE
+	barFill.BackgroundColor3 = t.accent
 	barFill.BorderSizePixel = 0
 	barFill.ZIndex = 53
 	barFill.Parent = barTrack
-	addCorner(barFill, 7)
+	addCorner(barFill, 6)
 
 	local statusText = Instance.new("TextLabel")
 	statusText.Size = UDim2.new(0.68, 0, 0, 18)
-	statusText.Position = UDim2.new(0, 28, 0, 238)
+	statusText.Position = UDim2.new(0, 28, 0, 180)
 	statusText.BackgroundTransparency = 1
 	statusText.Text = "LOADING... 0%"
-	statusText.TextColor3 = TEXT_SOFT
+	statusText.TextColor3 = t.muted
 	statusText.Font = FONT_BODY
 	statusText.TextSize = 11
 	statusText.TextXAlignment = Enum.TextXAlignment.Left
@@ -2409,11 +2413,11 @@ local function playSplashThenOpen(duration)
 
 	local timeText = Instance.new("TextLabel")
 	timeText.Size = UDim2.new(0.30, 0, 0, 18)
-	timeText.Position = UDim2.new(1, -28, 0, 238)
+	timeText.Position = UDim2.new(1, -28, 0, 180)
 	timeText.AnchorPoint = Vector2.new(1, 0)
 	timeText.BackgroundTransparency = 1
 	timeText.Text = string.format("%.1fs", duration)
-	timeText.TextColor3 = ROOT_GLOW
+	timeText.TextColor3 = t.text
 	timeText.Font = FONT_BODY
 	timeText.TextSize = 11
 	timeText.TextXAlignment = Enum.TextXAlignment.Right
@@ -2442,7 +2446,6 @@ selectTab("AUTO")
 refreshAllVisuals()
 mainFrame.Visible = false
 floatingBtn.Visible = false
-updateClickCursorVisibility()
 
 do
 	local cam = Workspace.CurrentCamera
@@ -2463,6 +2466,7 @@ trackConn(LocalPlayer.CharacterAdded:Connect(function(char)
 		return
 	end
 	SavedCollisions = {}
+	bindCharacterParts(char)
 	local hum = char:WaitForChild("Humanoid", 5)
 	if hum then
 		pcall(function()
@@ -2499,12 +2503,12 @@ trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessedEvent
 		return
 	end
 
-	if input.KeyCode == State.UiToggleKey then
-		setPanelVisible(not State.Visible)
+	if gameProcessedEvent then
 		return
 	end
 
-	if gameProcessedEvent then
+	if input.KeyCode == State.UiToggleKey then
+		setPanelVisible(not State.Visible)
 		return
 	end
 
@@ -2633,17 +2637,6 @@ task.spawn(function()
 			task.wait(0.25)
 		else
 			task.wait(0.05)
-		end
-	end
-end)
-
-task.spawn(function()
-	while not State.ScriptTerminated do
-		if State.AutoClickerEnabled and not splashActive then
-			triggerAutoClickAtCurrentTarget()
-			task.wait(math.clamp(State.AutoClickInterval, 0.03, 5.00))
-		else
-			task.wait(0.08)
 		end
 	end
 end)
