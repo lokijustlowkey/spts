@@ -244,7 +244,6 @@ local SUFFIX_MULTIPLIERS = {
 local LITE_AUTO_KEYS = {
 	AutoMove = true,
 	AutoJump = true,
-	AutoSideward = true,
 	AuraToggle = true,
 }
 
@@ -296,7 +295,9 @@ local splashActive = true
 local splashToken = 0
 local walkRunHeld = false
 local Connections = {}
+local ActiveDrags = {}
 local activeSkipBtn = nil
+local activeFfBtn = nil
 local screenGui = nil
 
 local State = {
@@ -344,6 +345,7 @@ local State = {
 local function persistDesignState()
 	env.AutopilotDesignState = {
 		Theme = State.Theme,
+		WatcherBtnPos = saved.WatcherBtnPos,
 	}
 end
 
@@ -375,8 +377,11 @@ local UIRefs = {
 	ToggleButtons = {},
 	ToggleRings = {},
 	AutoRows = {},
+	AutoKeyLabels = {},
+	SectionHeaders = {},
 	LiteSettingsRows = {},
 	FullOnlySettingsRows = {},
+	NoClipKeyLabel = nil,
 	TabHolders = {},
 	TabPages = {},
 	TabButtons = {},
@@ -465,7 +470,6 @@ local function registerThemed(instance, role)
 	return instance
 end
 
--- 5-layer rune emblem (panel background watermark + floating minimize button)
 local function buildFiveLayerEmblem(parent, sizePx, zBase, alphaMultiplier)
 	local holder = Instance.new("Frame")
 	holder.Name = "RuneSigilEmblem"
@@ -723,10 +727,13 @@ local function getInsetMouse()
 	return m - inset
 end
 
-local function isButtonDescendant(root, inst)
+local function isExcludedDragDescendant(root, inst, excludeMap)
+	if not excludeMap then
+		return false
+	end
 	local cur = inst
 	while cur and cur ~= root do
-		if cur:IsA("TextButton") or cur:IsA("ImageButton") then
+		if excludeMap[cur] then
 			return true
 		end
 		cur = cur.Parent
@@ -734,79 +741,85 @@ local function isButtonDescendant(root, inst)
 	return false
 end
 
-local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
-	local dragging = false
-	local activeInput = nil
-	local startMouse = Vector2.zero
-	local startTopLeft = Vector2.zero
-	local moved = false
+local function attachDrag(id, handle, target, opts)
+	opts = opts or {}
+	local threshold = opts.threshold or 4
+	local excludeMap = opts.exclude or {}
+	local onRelease = opts.onRelease
 
-	local function beginDrag(input)
-		if State.ScriptTerminated or activeInput ~= nil then
+	local function beginPress(input)
+		if State.ScriptTerminated then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			moved = false
-			activeInput = input
-			startMouse = getInsetMouse()
-			startTopLeft = target.AbsolutePosition
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
 		end
+		ActiveDrags[id] = {
+			active = true,
+			moved = false,
+			input = input,
+			startMouse = getInsetMouse(),
+			startPos = target.Position,
+		}
 	end
 
-	local function bindInputSource(obj)
-		trackConn(obj.InputBegan:Connect(function(input)
-			if obj ~= handle and isButtonDescendant(handle, obj) then
-				return
-			end
-			beginDrag(input)
-		end))
-	end
+	trackConn(handle.InputBegan:Connect(function(input)
+		beginPress(input)
+	end))
 
-	bindInputSource(handle)
 	for _, desc in ipairs(handle:GetDescendants()) do
-		if desc:IsA("GuiObject") then
-			desc.Active = false
-			bindInputSource(desc)
+		if desc:IsA("GuiObject") and not excludeMap[desc] then
+			if not desc:IsA("TextButton") and not desc:IsA("ImageButton") and not desc:IsA("TextBox") then
+				desc.Active = false
+			end
+			trackConn(desc.InputBegan:Connect(function(input)
+				if isExcludedDragDescendant(handle, desc, excludeMap) then
+					return
+				end
+				beginPress(input)
+			end))
 		end
 	end
 
 	trackConn(UserInputService.InputChanged:Connect(function(input)
-		if State.ScriptTerminated or not dragging or input ~= activeInput then
+		local state = ActiveDrags[id]
+		if State.ScriptTerminated or not state or not state.active then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local delta = getInsetMouse() - startMouse
-			if delta.Magnitude > 5 then
-				moved = true
-			end
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		if state.input.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.Touch then
+			return
+		end
 
-			local parentObj = target.Parent
-			local parentSize = (parentObj and parentObj:IsA("GuiObject"))
-				and parentObj.AbsoluteSize
-				or ((Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720))
-
-			local maxX = math.max(0, parentSize.X - target.AbsoluteSize.X)
-			local maxY = math.max(0, parentSize.Y - target.AbsoluteSize.Y)
-			local clampedX = math.clamp(startTopLeft.X + delta.X, 0, maxX)
-			local clampedY = math.clamp(startTopLeft.Y + delta.Y, 0, maxY)
-
-			local anchorOffset = target.AnchorPoint * target.AbsoluteSize
-			target.Position = UDim2.fromOffset(clampedX + anchorOffset.X, clampedY + anchorOffset.Y)
-
-			if onPositionChanged then
-				onPositionChanged(target)
-			end
+		local delta = getInsetMouse() - state.startMouse
+		if delta.Magnitude > threshold then
+			state.moved = true
+		end
+		if state.moved then
+			local p = state.startPos
+			target.Position = UDim2.new(
+				p.X.Scale,
+				p.X.Offset + delta.X,
+				p.Y.Scale,
+				p.Y.Offset + delta.Y
+			)
 		end
 	end))
 
 	trackConn(UserInputService.InputEnded:Connect(function(input)
-		if dragging and input == activeInput then
-			dragging = false
-			activeInput = nil
-			if onDragStateChanged then
-				onDragStateChanged(moved)
-			end
+		local state = ActiveDrags[id]
+		if not state or not state.active then
+			return
+		end
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		state.active = false
+		ActiveDrags[id] = nil
+		if onRelease then
+			onRelease(state)
 		end
 	end))
 end
@@ -1137,6 +1150,7 @@ local function applyDualModeLayout()
 
 	if isLite then
 		State.AutoForward = false
+		State.AutoSideward = false
 		State.AutoPunch = false
 		State.AutoOrb = false
 		State.AutoBulletPunch = false
@@ -1170,6 +1184,27 @@ local function applyDualModeLayout()
 		if row then
 			row.Visible = (not isLite) or (LITE_AUTO_KEYS[key] == true)
 		end
+	end
+
+	for key, lbl in pairs(UIRefs.AutoKeyLabels) do
+		if lbl then
+			lbl.Visible = not isLite
+		end
+	end
+
+	if UIRefs.NoClipKeyLabel then
+		UIRefs.NoClipKeyLabel.Visible = not isLite
+	end
+
+	for _, sec in ipairs(UIRefs.SectionHeaders) do
+		local anyVisible = false
+		for _, row in ipairs(sec.rows) do
+			if row and row.Visible then
+				anyVisible = true
+				break
+			end
+		end
+		sec.holder.Visible = anyVisible
 	end
 
 	for _, row in ipairs(UIRefs.FullOnlySettingsRows) do
@@ -1355,10 +1390,15 @@ local function terminateScript()
 		end
 	end
 	table.clear(Connections)
+	table.clear(ActiveDrags)
 
 	if activeSkipBtn and activeSkipBtn.Parent then
 		activeSkipBtn:Destroy()
 		activeSkipBtn = nil
+	end
+	if activeFfBtn and activeFfBtn.Parent then
+		activeFfBtn:Destroy()
+		activeFfBtn = nil
 	end
 	if screenGui and screenGui.Parent then
 		screenGui:Destroy()
@@ -1374,10 +1414,20 @@ screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = guiParent
 
 -- Floating Yoke Badge (Draggable + Rune Sigil Treatment)
+local initialBadgePos = UDim2.new(0, 18, 0.5, -32)
+if type(saved.WatcherBtnPos) == "table" then
+	initialBadgePos = UDim2.new(
+		saved.WatcherBtnPos.xs or 0,
+		saved.WatcherBtnPos.xo or 18,
+		saved.WatcherBtnPos.ys or 0.5,
+		saved.WatcherBtnPos.yo or -32
+	)
+end
+
 local floatingBtn = Instance.new("TextButton")
 floatingBtn.Name = "FloatingAutopilotBtn"
 floatingBtn.Size = UDim2.fromOffset(64, 64)
-floatingBtn.Position = UDim2.new(0, 18, 0.5, -32)
+floatingBtn.Position = initialBadgePos
 floatingBtn.BackgroundColor3 = currentTheme().Surface
 floatingBtn.Text = ""
 floatingBtn.AutoButtonColor = false
@@ -1395,25 +1445,22 @@ UIRefs.FloatingRingStroke = floatingStroke
 local floatingEmblem = buildFiveLayerEmblem(floatingBtn, 56, 61, 0.95)
 UIRefs.FloatingEmblem = floatingEmblem
 
-local floatingDragged = false
-local suppressNextClick = false
-attachDrag(floatingBtn, floatingBtn, function(didMove)
-	floatingDragged = didMove
-	if didMove then
-		suppressNextClick = true
-		task.delay(0.08, function()
-			suppressNextClick = false
-		end)
-	end
-end)
-
-floatingBtn.MouseButton1Click:Connect(function()
-	if floatingDragged or suppressNextClick then
-		floatingDragged = false
-		return
-	end
-	setPanelMinimized(false)
-end)
+attachDrag("WatcherRune", floatingBtn, floatingBtn, {
+	threshold = 5,
+	onRelease = function(state)
+		if state.moved then
+			saved.WatcherBtnPos = {
+				xs = floatingBtn.Position.X.Scale,
+				xo = math.round(floatingBtn.Position.X.Offset),
+				ys = floatingBtn.Position.Y.Scale,
+				yo = math.round(floatingBtn.Position.Y.Offset),
+			}
+			persistDesignState()
+		else
+			setPanelMinimized(false)
+		end
+	end,
+})
 
 -- Main Frame
 local mainFrame = Instance.new("Frame")
@@ -1464,7 +1511,6 @@ header.Parent = mainFrame
 registerThemed(header, "surface")
 addCorner(header, 9)
 applyStroke(header, 1.3, 0.1, "border")
-attachDrag(header, mainFrame)
 
 createFlightYokeIcon(header, 44, UDim2.fromOffset(32, 31), Vector2.new(0.5, 0.5), 8)
 
@@ -1521,6 +1567,14 @@ applyStroke(closeBtn, 1.1, 0.1, "border")
 closeBtn.MouseButton1Click:Connect(function()
 	setPanelVisible(false)
 end)
+
+attachDrag("MainPanel", header, mainFrame, {
+	threshold = 2,
+	exclude = {
+		[minBtn] = true,
+		[closeBtn] = true,
+	},
+})
 
 -- Tab Bar
 local tabBar = Instance.new("Frame")
@@ -1625,7 +1679,7 @@ local function createTabButton(tabId, displayText, index, total)
 	return page
 end
 
-local function addSectionHeader(parent, text, order)
+local function addSectionHeader(parent, text, order, trackedRows)
 	local t = currentTheme()
 	local holder = Instance.new("Frame")
 	holder.Size = UDim2.new(1, -10, 0, 24)
@@ -1633,18 +1687,9 @@ local function addSectionHeader(parent, text, order)
 	holder.LayoutOrder = order
 	holder.Parent = parent
 
-	local bar = Instance.new("Frame")
-	bar.Size = UDim2.fromOffset(4, 15)
-	bar.Position = UDim2.fromOffset(2, 4)
-	bar.BackgroundColor3 = t.Accent
-	bar.BorderSizePixel = 0
-	bar.Parent = holder
-	addCorner(bar, 2)
-	registerThemed(bar, "accentBg")
-
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, -14, 1, 0)
-	lbl.Position = UDim2.fromOffset(12, 0)
+	lbl.Size = UDim2.new(1, -8, 1, 0)
+	lbl.Position = UDim2.fromOffset(4, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = text:upper()
 	lbl.TextColor3 = t.Text
@@ -1653,6 +1698,11 @@ local function addSectionHeader(parent, text, order)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = holder
 	registerThemed(lbl, "text")
+
+	if trackedRows then
+		table.insert(UIRefs.SectionHeaders, { holder = holder, rows = trackedRows })
+	end
+	return holder
 end
 
 local function createConcentricToggle(parent, stateKey)
@@ -1743,6 +1793,7 @@ local function addAutoFeatureRow(parent, stateKey, order)
 	registerThemed(keyLbl, "muted")
 	addCorner(keyLbl, 5)
 	applyStroke(keyLbl, 1, 0.25, "border")
+	UIRefs.AutoKeyLabels[stateKey] = keyLbl
 
 	local btn = createConcentricToggle(row, stateKey)
 	btn.MouseButton1Click:Connect(function()
@@ -1793,6 +1844,9 @@ local function addToggleRow(parent, labelText, stateKey, order, liteEligible, ke
 		registerThemed(keyLbl, "muted")
 		addCorner(keyLbl, 5)
 		applyStroke(keyLbl, 1, 0.25, "border")
+		if stateKey == "NoClip" then
+			UIRefs.NoClipKeyLabel = keyLbl
+		end
 	end
 
 	local btn = createConcentricToggle(row, stateKey)
@@ -1974,23 +2028,23 @@ local calcPage = createTabButton("Calculator", "CALCULATOR", 2, 3)
 local settingsPage = createTabButton("Settings", "SETTINGS", 3, 3)
 
 -- AUTO Tab
-addSectionHeader(autoPage, "Movements", 1)
-addAutoFeatureRow(autoPage, "AutoMove", 2)
-addAutoFeatureRow(autoPage, "AutoJump", 3)
-addAutoFeatureRow(autoPage, "AutoForward", 4)
-addAutoFeatureRow(autoPage, "AutoSideward", 5)
+local moveRow = addAutoFeatureRow(autoPage, "AutoMove", 2)
+local jumpRow = addAutoFeatureRow(autoPage, "AutoJump", 3)
+local forwardRow = addAutoFeatureRow(autoPage, "AutoForward", 4)
+local sidewardRow = addAutoFeatureRow(autoPage, "AutoSideward", 5)
+addSectionHeader(autoPage, "Movements", 1, { moveRow, jumpRow, forwardRow, sidewardRow })
 
-addSectionHeader(autoPage, "Combat", 6)
-addAutoFeatureRow(autoPage, "AutoPunch", 7)
-addAutoFeatureRow(autoPage, "AutoOrb", 8)
-addAutoFeatureRow(autoPage, "AutoBulletPunch", 9)
-addAutoFeatureRow(autoPage, "AutoSoulAttack", 10)
+local punchRow = addAutoFeatureRow(autoPage, "AutoPunch", 7)
+local orbRow = addAutoFeatureRow(autoPage, "AutoOrb", 8)
+local bulletRow = addAutoFeatureRow(autoPage, "AutoBulletPunch", 9)
+local soulRow = addAutoFeatureRow(autoPage, "AutoSoulAttack", 10)
+addSectionHeader(autoPage, "Combat", 6, { punchRow, orbRow, bulletRow, soulRow })
 
-addSectionHeader(autoPage, "Toggles", 11)
-addAutoFeatureRow(autoPage, "WalkRun", 12)
-addAutoFeatureRow(autoPage, "AuraToggle", 13)
+local walkRunRow = addAutoFeatureRow(autoPage, "WalkRun", 12)
+local auraRow = addAutoFeatureRow(autoPage, "AuraToggle", 13)
+addSectionHeader(autoPage, "Toggles", 11, { walkRunRow, auraRow })
 
--- CALCULATOR Tab (Quick Mode Stat Calculator + Token Per Minute Calculator)
+-- CALCULATOR Tab
 addSectionHeader(calcPage, "Quick Mode Stat Calculator", 1)
 
 local statSelectorBtn = nil
@@ -2181,7 +2235,6 @@ end
 -- SETTINGS Tab
 addSectionHeader(settingsPage, "Settings", 1)
 
--- Ordered Theme Dropdown (14 Runes, no legacy map, no shuffling)
 do
 	local t = currentTheme()
 	local row = Instance.new("Frame")
@@ -2281,7 +2334,6 @@ do
 	end))
 end
 
--- Device Mode
 do
 	local t = currentTheme()
 	local row = Instance.new("Frame")
@@ -2678,6 +2730,10 @@ local function playSplashThenOpen(duration)
 		activeSkipBtn:Destroy()
 		activeSkipBtn = nil
 	end
+	if activeFfBtn and activeFfBtn.Parent then
+		activeFfBtn:Destroy()
+		activeFfBtn = nil
+	end
 
 	local splashFrame = Instance.new("Frame")
 	splashFrame.Name = "AutopilotSplash"
@@ -2696,22 +2752,45 @@ local function playSplashThenOpen(duration)
 	splashScale.Scale = (State.DeviceMode == "Lite") and 0.80 or 1.0
 	splashScale.Parent = splashFrame
 
+	local fastForwardBoost = 1
+
 	local skipSplashBtn = Instance.new("TextButton")
 	skipSplashBtn.Name = "SkipSplashButton"
 	skipSplashBtn.AnchorPoint = Vector2.new(0, 1)
-	skipSplashBtn.Size = UDim2.fromOffset(78, 30)
-	skipSplashBtn.Position = UDim2.new(0.5, 132, 0.5, -126)
+	skipSplashBtn.Size = UDim2.fromOffset(58, 22)
+	skipSplashBtn.Position = UDim2.new(0.5, 118, 0.5, -128)
 	skipSplashBtn.BackgroundColor3 = t.Surface
+	skipSplashBtn.BackgroundTransparency = 0.82
 	skipSplashBtn.BorderSizePixel = 0
 	skipSplashBtn.Text = "SKIP"
 	skipSplashBtn.TextColor3 = t.Text
+	skipSplashBtn.TextTransparency = 0.42
 	skipSplashBtn.Font = FONT_TITLE
-	skipSplashBtn.TextSize = 12
+	skipSplashBtn.TextSize = 10
 	skipSplashBtn.ZIndex = 60
 	skipSplashBtn.Parent = screenGui
-	addCorner(skipSplashBtn, 7)
-	applyStroke(skipSplashBtn, 1.2, 0.1, "border")
+	addCorner(skipSplashBtn, 6)
+	applyStroke(skipSplashBtn, 1, 0.78, "border")
 	activeSkipBtn = skipSplashBtn
+
+	local ffSplashBtn = Instance.new("TextButton")
+	ffSplashBtn.Name = "FastForwardSplashButton"
+	ffSplashBtn.AnchorPoint = Vector2.new(0, 1)
+	ffSplashBtn.Size = UDim2.fromOffset(38, 22)
+	ffSplashBtn.Position = UDim2.new(0.5, 180, 0.5, -128)
+	ffSplashBtn.BackgroundColor3 = t.Surface
+	ffSplashBtn.BackgroundTransparency = 0.74
+	ffSplashBtn.BorderSizePixel = 0
+	ffSplashBtn.Text = "-->"
+	ffSplashBtn.TextColor3 = t.Text
+	ffSplashBtn.TextTransparency = 0.25
+	ffSplashBtn.Font = FONT_TITLE
+	ffSplashBtn.TextSize = 10
+	ffSplashBtn.ZIndex = 60
+	ffSplashBtn.Parent = screenGui
+	addCorner(ffSplashBtn, 6)
+	applyStroke(ffSplashBtn, 1, 0.65, "border")
+	activeFfBtn = ffSplashBtn
 
 	local function finishSplash()
 		splashToken += 1
@@ -2720,6 +2799,12 @@ local function playSplashThenOpen(duration)
 		end
 		if activeSkipBtn == skipSplashBtn then
 			activeSkipBtn = nil
+		end
+		if ffSplashBtn and ffSplashBtn.Parent then
+			ffSplashBtn:Destroy()
+		end
+		if activeFfBtn == ffSplashBtn then
+			activeFfBtn = nil
 		end
 		if splashFrame and splashFrame.Parent then
 			splashFrame:Destroy()
@@ -2733,6 +2818,11 @@ local function playSplashThenOpen(duration)
 	end
 
 	skipSplashBtn.MouseButton1Click:Connect(finishSplash)
+	ffSplashBtn.MouseButton1Click:Connect(function()
+		fastForwardBoost = (fastForwardBoost == 1) and 3 or 1
+		ffSplashBtn.Text = (fastForwardBoost > 1) and "3x -->" or "-->"
+		ffSplashBtn.BackgroundTransparency = (fastForwardBoost > 1) and 0.48 or 0.74
+	end)
 
 	createFlightYokeIcon(splashFrame, 68, UDim2.new(0.5, 0, 0, 56), Vector2.new(0.5, 0.5), 52)
 
@@ -2796,11 +2886,11 @@ local function playSplashThenOpen(duration)
 
 	local elapsed = 0
 	while elapsed < duration and splashToken == myToken and not State.ScriptTerminated do
-		local dt = task.wait(0.1)
+		local dt = task.wait(0.08)
 		if State.ScriptTerminated or splashToken ~= myToken then
 			break
 		end
-		elapsed = math.min(duration, elapsed + dt)
+		elapsed = math.min(duration, elapsed + (dt * fastForwardBoost))
 		local alpha = elapsed / duration
 		barFill.Size = UDim2.new(alpha, 0, 1, 0)
 		statusText.Text = string.format("LOADING... %d%%", math.floor(alpha * 100 + 0.5))
@@ -2914,7 +3004,7 @@ task.spawn(function()
 			local keyCode = seq[moveIdx]
 			moveIdx = (moveIdx % #seq) + 1
 			holdKey(keyCode, State.MoveHold)
-		elseif State.AutoSideward then
+		elseif State.AutoSideward and State.DeviceMode == "Full" then
 			local seq = AutoFeatureMeta.AutoSideward.actionKeys
 			local keyCode = seq[sideIdx]
 			sideIdx = (sideIdx % #seq) + 1
