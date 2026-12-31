@@ -723,15 +723,26 @@ local function getInsetMouse()
 	return m - inset
 end
 
+local function isButtonDescendant(root, inst)
+	local cur = inst
+	while cur and cur ~= root do
+		if cur:IsA("TextButton") or cur:IsA("ImageButton") then
+			return true
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
 local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
 	local dragging = false
 	local activeInput = nil
 	local startMouse = Vector2.zero
-	local startPos = target.Position
+	local startTopLeft = Vector2.zero
 	local moved = false
 
-	trackConn(handle.InputBegan:Connect(function(input)
-		if State.ScriptTerminated then
+	local function beginDrag(input)
+		if State.ScriptTerminated or activeInput ~= nil then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -739,9 +750,26 @@ local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
 			moved = false
 			activeInput = input
 			startMouse = getInsetMouse()
-			startPos = target.Position
+			startTopLeft = target.AbsolutePosition
 		end
-	end))
+	end
+
+	local function bindInputSource(obj)
+		trackConn(obj.InputBegan:Connect(function(input)
+			if obj ~= handle and isButtonDescendant(handle, obj) then
+				return
+			end
+			beginDrag(input)
+		end))
+	end
+
+	bindInputSource(handle)
+	for _, desc in ipairs(handle:GetDescendants()) do
+		if desc:IsA("GuiObject") then
+			desc.Active = false
+			bindInputSource(desc)
+		end
+	end
 
 	trackConn(UserInputService.InputChanged:Connect(function(input)
 		if State.ScriptTerminated or not dragging or input ~= activeInput then
@@ -752,11 +780,20 @@ local function attachDrag(handle, target, onDragStateChanged, onPositionChanged)
 			if delta.Magnitude > 5 then
 				moved = true
 			end
-			local cam = Workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-			local nextX = math.clamp(startPos.X.Offset + delta.X, 0, math.max(0, vp.X - target.AbsoluteSize.X))
-			local nextY = math.clamp(startPos.Y.Offset + delta.Y, 0, math.max(0, vp.Y - target.AbsoluteSize.Y))
-			target.Position = UDim2.new(startPos.X.Scale, nextX, 0, nextY)
+
+			local parentObj = target.Parent
+			local parentSize = (parentObj and parentObj:IsA("GuiObject"))
+				and parentObj.AbsoluteSize
+				or ((Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720))
+
+			local maxX = math.max(0, parentSize.X - target.AbsoluteSize.X)
+			local maxY = math.max(0, parentSize.Y - target.AbsoluteSize.Y)
+			local clampedX = math.clamp(startTopLeft.X + delta.X, 0, maxX)
+			local clampedY = math.clamp(startTopLeft.Y + delta.Y, 0, maxY)
+
+			local anchorOffset = target.AnchorPoint * target.AbsoluteSize
+			target.Position = UDim2.fromOffset(clampedX + anchorOffset.X, clampedY + anchorOffset.Y)
+
 			if onPositionChanged then
 				onPositionChanged(target)
 			end
@@ -1332,6 +1369,7 @@ end
 screenGui = Instance.new("ScreenGui")
 screenGui.Name = "TheAutopilotGui"
 screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = guiParent
 
