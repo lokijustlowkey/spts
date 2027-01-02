@@ -16,6 +16,7 @@ pcall(function()
 end)
 
 local CopyToClipboard = setclipboard or toclipboard or set_clipboard or nil
+local hasDrawing = (typeof(Drawing) == "table" and typeof(Drawing.new) == "function")
 
 local SPLASH_DURATION = 4.0
 local WIKI_CALC_URL = "https://superpowertrainingsimulator.wiki"
@@ -247,6 +248,75 @@ local LITE_AUTO_KEYS = {
 	AuraToggle = true,
 }
 
+local HERO_TITLES = {
+	["protector"] = true, ["guardian"] = true, ["superhero"] = true, ["punisher"] = true,
+	["lightbringer"] = true, ["saint"] = true, ["paragon"] = true, ["lionheart"] = true,
+	["chosen one"] = true, ["liberator"] = true, ["one with glory"] = true, ["wonderbringer"] = true,
+	["benefactor"] = true, ["executioner"] = true, ["morningstar"] = true, ["flames of fire"] = true,
+	["blinding lights"] = true, ["peace dominion"] = true, ["constellations"] = true,
+	["supreme unknown"] = true, ["eternal life"] = true, ["savior of worlds"] = true,
+}
+
+local VILLAIN_TITLES = {
+	["lawbreaker"] = true, ["criminal"] = true, ["supervillain"] = true, ["devilish"] = true,
+	["satanic"] = true, ["hellish"] = true, ["death"] = true, ["archdemon"] = true,
+	["the devourer"] = true, ["wicked revengers"] = true, ["soulcounter"] = true,
+	["the dark sun"] = true, ["infernal judge"] = true, ["the last nemesis"] = true,
+	["minister of chaos"] = true, ["great disaster"] = true, ["ruler of all evil"] = true,
+	["inferno furies"] = true, ["warmaster"] = true, ["lord of calamity"] = true,
+	["false god"] = true, ["harbinger of doom"] = true,
+}
+
+local PLAYER_COLORS = {
+	Innocent = Color3.fromRGB(220, 220, 225),
+	Hero = Color3.fromRGB(65, 145, 255),
+	Villain = Color3.fromRGB(240, 60, 65),
+}
+
+local NPC_COLORS = {
+	Quest = Color3.fromRGB(250, 215, 55),
+	Seller = Color3.fromRGB(60, 215, 110),
+	Enemy = Color3.fromRGB(175, 85, 255),
+	Event = Color3.fromRGB(255, 130, 55),
+}
+
+local QUEST_NPCS = { "Sath", "Frost Wraith", "Christmas Event" }
+local SELLER_NPCS = { "Shop Keeper", "Shard Collector", "Demon Broker" }
+local EVENT_NPCS = { "Krampus" }
+
+local NPC_LOD_DISTANCE = 200
+local ZONE_MATCH_RADIUS = 260
+local ANCHOR_GRACE_SECONDS = 1.2
+local NPC_SCAN_INTERVAL = 3.0
+local MAX_NPC_HIGHLIGHTS = 24
+local OFF_SCREEN = Vector2.new(-9999, -9999)
+
+local ZONE_TIERS = {
+	{ tier = "T1", gang = "Bully", tp = "65M", pos = Vector3.new(548, 249, 642) },
+	{ tier = "T2", gang = "Gangster", tp = "12B", pos = Vector3.new(-360, 251, -113) },
+	{ tier = "T3", gang = "Crusher", tp = "1.03T", pos = Vector3.new(-326, 250, -660) },
+	{ tier = "T4", gang = "Scarface", tp = "7.8T", pos = Vector3.new(-2270, 246, 657) },
+	{ tier = "T5", gang = "The Bolt", tp = "420T", pos = Vector3.new(-2300, 246, 1465) },
+	{ tier = "T6", gang = "Primal", tp = "41.5Qa", pos = Vector3.new(780, 2678, -2916) },
+	{ tier = "T7", gang = "Rogue", tp = "21.5Qi", pos = Vector3.new(975, 248, -2318) },
+	{ tier = "T8", gang = "Slayer", tp = "490Qi", pos = Vector3.new(861, 248, -2483) },
+	{ tier = "T9", gang = "Champion", tp = "605Sx", pos = Vector3.new(-2219, 244, -1856) },
+	{ tier = "T10", gang = "Overlord", tp = "204Sp", pos = Vector3.new(-2022, 244, -1821) },
+}
+
+local ENEMY_TIERS = {}
+local ZONE_BY_TIER = {}
+local MISSING_TIMER = {}
+for _, z in ipairs(ZONE_TIERS) do
+	local label = string.format("%s: %s (%s TP)", z.tier, z.gang, z.tp)
+	table.insert(ENEMY_TIERS, label)
+	ZONE_BY_TIER[z.tier] = z
+	MISSING_TIMER[z.tier] = ANCHOR_GRACE_SECONDS
+end
+
+local DEMON_BROKER_POS = Vector3.new(-2642, 5571, -424)
+local KRAMPUS_ZONE_POS = Vector3.new(80, 249, 1352)
+
 local function getGuiParent()
 	local ok, playerGui = pcall(function()
 		return LocalPlayer:WaitForChild("PlayerGui", 10)
@@ -276,6 +346,10 @@ do
 	if existing then
 		existing:Destroy()
 	end
+	local staleEsp = guiParent:FindFirstChild("SptsEspHubGui")
+	if staleEsp then
+		staleEsp:Destroy()
+	end
 end
 
 local function detectInitialDeviceMode()
@@ -297,9 +371,7 @@ local walkRunHeld = false
 local Connections = {}
 local ActiveDrags = {}
 local activeSkipBtn = nil
-local activeFfBtn = nil
 local screenGui = nil
-local espCtrl = nil
 
 local State = {
 	DeviceMode = initialMode,
@@ -325,6 +397,22 @@ local State = {
 	WalkRun = false,
 	AuraToggle = false,
 
+	-- Player ESP defaults (start ON)
+	ShowInnocent = true,
+	ShowHero = true,
+	ShowVillain = true,
+	PlayerChams = true,
+	PlayerOutlines = true,
+	PlayerNames = true,
+	PlayerTracers = false,
+	PlayerBoxes = false,
+
+	-- NPC ESP filters
+	QuestEnabled = {},
+	SellerEnabled = {},
+	EnemyTierEnabled = {},
+	EventEnabled = {},
+
 	CalcStatIndex = 1,
 	CalcGainRaw = "1M",
 	CalcCurrentRaw = "0",
@@ -342,6 +430,18 @@ local State = {
 	NightMode = false,
 	Transparency = 0.05,
 }
+
+for _, name in ipairs(QUEST_NPCS) do State.QuestEnabled[name] = false end
+for _, name in ipairs(SELLER_NPCS) do State.SellerEnabled[name] = false end
+for _, label in ipairs(ENEMY_TIERS) do State.EnemyTierEnabled[label] = false end
+for _, name in ipairs(EVENT_NPCS) do State.EventEnabled[name] = false end
+
+local PlayerEsp = {}
+local NpcEsp = {}
+local AnchorDiamonds = {}
+local NpcRegistry = {}
+local npcDirty = true
+local lastNpcScan = NPC_SCAN_INTERVAL
 
 local function persistDesignState()
 	env.AutopilotDesignState = {
@@ -401,6 +501,7 @@ local UIRefs = {
 	Emblems = {},
 	NumberSyncFns = {},
 	ScrollSyncFns = {},
+	EspChecklistRefreshFns = {},
 	MainFrame = nil,
 	UiScale = nil,
 	FloatingBadgeBtn = nil,
@@ -974,6 +1075,505 @@ local function formatDurationShort(totalSeconds)
 	return table.concat(parts, " ")
 end
 
+-- ESP Helpers (fixed from PDF)
+local function compactKey(s)
+	return tostring(s or ""):lower():gsub("[%s_%-]", "")
+end
+
+local function normalizeText(s)
+	return tostring(s or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+end
+
+local function hideAnchorDiamond(tier)
+	local d = AnchorDiamonds[tier]
+	if not d then
+		return
+	end
+	pcall(function()
+		if d.poly then
+			d.poly.Visible = false
+			d.poly.PointA = OFF_SCREEN
+			d.poly.PointB = OFF_SCREEN
+			d.poly.PointC = OFF_SCREEN
+			d.poly.PointD = OFF_SCREEN
+		end
+		if d.label then
+			d.label.Visible = false
+			d.label.Position = OFF_SCREEN
+		end
+	end)
+end
+
+local function hideAllAnchorDiamonds()
+	for tier in pairs(AnchorDiamonds) do
+		hideAnchorDiamond(tier)
+	end
+end
+
+local function destroyAnchorDiamond(tier)
+	local d = AnchorDiamonds[tier]
+	if not d then
+		return
+	end
+	pcall(function()
+		if d.poly then
+			d.poly:Remove()
+		end
+	end)
+	pcall(function()
+		if d.label then
+			d.label:Remove()
+		end
+	end)
+	AnchorDiamonds[tier] = nil
+end
+
+local function cleanupAnchorDiamonds()
+	for tier in pairs(AnchorDiamonds) do
+		destroyAnchorDiamond(tier)
+	end
+end
+
+local function getPlayerSide(player)
+	local ls = player:FindFirstChild("leaderstats")
+	if ls then
+		for _, v in ipairs(ls:GetChildren()) do
+			if v.Name:lower():find("rep") and v:IsA("ValueBase") then
+				local rep = tonumber(v.Value)
+				if rep then
+					if rep > 0 then
+						return "Hero"
+					elseif rep < 0 then
+						return "Villain"
+					end
+					return "Innocent"
+				end
+			end
+		end
+	end
+	for _, attrName in ipairs({ "Reputation", "Rep", "REP" }) do
+		local rep = tonumber(player:GetAttribute(attrName))
+		if rep then
+			if rep > 0 then
+				return "Hero"
+			elseif rep < 0 then
+				return "Villain"
+			end
+			return "Innocent"
+		end
+	end
+	local char = player.Character
+	if char then
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("TextLabel") and desc.Text ~= "" then
+				local txt = normalizeText(desc.Text)
+				if HERO_TITLES[txt] then
+					return "Hero"
+				end
+				if VILLAIN_TITLES[txt] then
+					return "Villain"
+				end
+			end
+		end
+	end
+	if player.Team then
+		local tName = player.Team.Name:lower()
+		if tName:find("hero") or tName:find("good") then
+			return "Hero"
+		end
+		if tName:find("villain") or tName:find("bad") then
+			return "Villain"
+		end
+	end
+	return "Innocent"
+end
+
+local function shouldShowPlayerSide(side)
+	if side == "Hero" then
+		return State.ShowHero
+	elseif side == "Villain" then
+		return State.ShowVillain
+	end
+	return State.ShowInnocent
+end
+
+local function getModelAdornee(model)
+	if not model or not model.Parent then
+		return nil
+	end
+	if model:IsA("Model") then
+		return model:FindFirstChild("Head")
+			or model:FindFirstChild("HumanoidRootPart")
+			or model.PrimaryPart
+			or model:FindFirstChildWhichIsA("BasePart", true)
+	elseif model:IsA("BasePart") then
+		return model
+	end
+	return nil
+end
+
+local function getZoneEntry(pos)
+	if not pos then
+		return nil
+	end
+	local best, bestDist = nil, ZONE_MATCH_RADIUS
+	for _, z in ipairs(ZONE_TIERS) do
+		local d = (pos - z.pos).Magnitude
+		if d <= bestDist then
+			bestDist = d
+			best = z
+		end
+	end
+	return best
+end
+
+local function isRealNpcModel(model)
+	if not model:IsA("Model") then
+		return false
+	end
+	if Players:GetPlayerFromCharacter(model) then
+		return false
+	end
+	local localChar = LocalPlayer.Character
+	if localChar and model:IsDescendantOf(localChar) then
+		return false
+	end
+	return model:FindFirstChildOfClass("Humanoid") ~= nil
+end
+
+local function matchNpcModel(model, rootName)
+	if not isRealNpcModel(model) then
+		return nil
+	end
+	local keyName = compactKey(model.Name)
+	local adornee = getModelAdornee(model)
+	local pos = adornee and adornee.Position
+	if keyName:find("demonbroker", 1, true) or keyName:find("demon", 1, true) or (pos and (pos - DEMON_BROKER_POS).Magnitude <= 120) then
+		return "Seller", "[S] Demon Broker", "Demon Broker", nil
+	end
+	if keyName:find("shopkeeper", 1, true) then
+		return "Seller", "[S] Shop Keeper", "Shop Keeper", nil
+	end
+	if keyName:find("shardcollector", 1, true) or keyName:find("shard", 1, true) then
+		return "Seller", "[S] Shard Collector", "Shard Collector", nil
+	end
+	if keyName:find("sath", 1, true) then
+		return "Quest", "[Q] Sath", "Sath", nil
+	end
+	if keyName:find("frostwraith", 1, true) or keyName:find("frost", 1, true) then
+		return "Quest", "[Q] Frost Wraith", "Frost Wraith", nil
+	end
+	if keyName:find("krampusking", 1, true) or keyName:find("santaclaus", 1, true)
+		or keyName:find("candyreaper", 1, true) or keyName:find("mrflurry", 1, true)
+		or keyName:find("piptheelf", 1, true) or keyName:find("coachcrumb", 1, true)
+		or keyName:find("merryyeti", 1, true) or keyName:find("xmas", 1, true)
+		or keyName:find("christmas", 1, true) then
+		return "Quest", "[Q] " .. model.Name, "Christmas Event", nil
+	end
+	if keyName:find("krampus", 1, true) or (pos and (pos - KRAMPUS_ZONE_POS).Magnitude <= ZONE_MATCH_RADIUS) then
+		return "Event", string.format("[EV] %s", model.Name), "Krampus", nil
+	end
+	if rootName == "Monsters" or rootName == "MonsterSpawns" then
+		local z = getZoneEntry(pos)
+		if z then
+			local key = string.format("%s: %s (%s TP)", z.tier, z.gang, z.tp)
+			return "Enemy", string.format("[E:%s %s | %s TP] %s", z.tier, z.gang, z.tp, model.Name), key, z.tier
+		end
+	end
+	return nil
+end
+
+local function isNpcFilterEnabled(group, key)
+	if group == "Quest" then
+		return State.QuestEnabled[key] == true
+	elseif group == "Seller" then
+		return State.SellerEnabled[key] == true
+	elseif group == "Enemy" then
+		return State.EnemyTierEnabled[key] == true
+	elseif group == "Event" then
+		return State.EventEnabled[key] == true
+	end
+	return false
+end
+
+local function cleanupPlayer(player)
+	local obj = PlayerEsp[player]
+	if not obj then
+		return
+	end
+	if obj.highlight then
+		pcall(function() obj.highlight:Destroy() end)
+	end
+	if obj.billboard then
+		pcall(function() obj.billboard:Destroy() end)
+	end
+	if obj.tracer then
+		pcall(function() obj.tracer:Remove() end)
+	end
+	if obj.box then
+		pcall(function() obj.box:Remove() end)
+	end
+	PlayerEsp[player] = nil
+end
+
+local function cleanupNpc(model)
+	local obj = NpcEsp[model]
+	if not obj then
+		return
+	end
+	if obj.highlight then
+		pcall(function() obj.highlight:Destroy() end)
+	end
+	if obj.billboard then
+		pcall(function() obj.billboard:Destroy() end)
+	end
+	if obj.tracer then
+		pcall(function() obj.tracer:Remove() end)
+	end
+	if obj.box then
+		pcall(function() obj.box:Remove() end)
+	end
+	NpcEsp[model] = nil
+end
+
+local function clearAllEspVisuals()
+	for player in pairs(PlayerEsp) do
+		cleanupPlayer(player)
+	end
+	for model in pairs(NpcEsp) do
+		cleanupNpc(model)
+	end
+	cleanupAnchorDiamonds()
+	table.clear(NpcRegistry)
+	npcDirty = true
+end
+
+local function ensureAnchorDiamond(tier)
+	if not hasDrawing then
+		return nil
+	end
+	local d = AnchorDiamonds[tier]
+	if not d then
+		local poly = Drawing.new("Quad")
+		poly.Thickness = 2
+		poly.Filled = true
+		poly.Color = NPC_COLORS.Enemy
+		poly.Transparency = 0.85
+		poly.Visible = false
+		poly.PointA = OFF_SCREEN
+		poly.PointB = OFF_SCREEN
+		poly.PointC = OFF_SCREEN
+		poly.PointD = OFF_SCREEN
+
+		local label = Drawing.new("Text")
+		label.Size = 13
+		label.Center = true
+		label.Outline = true
+		label.Color = Color3.fromRGB(245, 225, 255)
+		label.Visible = false
+		label.Position = OFF_SCREEN
+
+		d = { poly = poly, label = label }
+		AnchorDiamonds[tier] = d
+	end
+	return d
+end
+
+local function ensurePlayerObjects(player)
+	local obj = PlayerEsp[player]
+	if not obj then
+		obj = {}
+		if hasDrawing then
+			local tr = Drawing.new("Line")
+			tr.Thickness = 1.25
+			tr.Transparency = 1
+			tr.Visible = false
+			obj.tracer = tr
+
+			local bx = Drawing.new("Square")
+			bx.Thickness = 1.25
+			bx.Filled = false
+			bx.Transparency = 1
+			bx.Visible = false
+			obj.box = bx
+		end
+		PlayerEsp[player] = obj
+	end
+
+	local char = player.Character
+	if char then
+		if not obj.highlight or obj.highlight.Parent ~= char then
+			if obj.highlight then
+				pcall(function() obj.highlight:Destroy() end)
+			end
+			local hl = Instance.new("Highlight")
+			hl.Name = "PlayerEspHighlight"
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			hl.Enabled = false
+			hl.Parent = char
+			obj.highlight = hl
+		end
+
+		local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+		if head and (not obj.billboard or obj.billboard.Parent ~= head) then
+			if obj.billboard then
+				pcall(function() obj.billboard:Destroy() end)
+			end
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "PlayerEspTag"
+			bb.AlwaysOnTop = true
+			bb.Size = UDim2.fromOffset(190, 22)
+			bb.StudsOffset = Vector3.new(0, 2.8, 0)
+			bb.Enabled = false
+			bb.Parent = head
+
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.fromScale(1, 1)
+			lbl.BackgroundTransparency = 1
+			lbl.Font = Enum.Font.GothamBold
+			lbl.TextSize = 13
+			lbl.TextStrokeTransparency = 0.25
+			lbl.TextColor3 = PLAYER_COLORS.Innocent
+			lbl.Text = player.DisplayName
+			lbl.Parent = bb
+
+			obj.billboard = bb
+			obj.nameLabel = lbl
+		end
+	end
+	return obj
+end
+
+local function ensureNpcObjects(entry)
+	local model = entry.model
+	local adornee = entry.adornee
+	local obj = NpcEsp[model]
+	if not obj then
+		obj = {}
+		if hasDrawing then
+			local tr = Drawing.new("Line")
+			tr.Thickness = 1.25
+			tr.Transparency = 1
+			tr.Visible = false
+			obj.tracer = tr
+
+			local bx = Drawing.new("Square")
+			bx.Thickness = 1.25
+			bx.Filled = false
+			bx.Transparency = 1
+			bx.Visible = false
+			obj.box = bx
+		end
+		NpcEsp[model] = obj
+	end
+
+	if model:IsA("Model") and (not obj.highlight or obj.highlight.Parent ~= model) then
+		if obj.highlight then
+			pcall(function() obj.highlight:Destroy() end)
+		end
+		local hl = Instance.new("Highlight")
+		hl.Name = "NpcEspHighlight"
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.FillTransparency = 0.65
+		hl.OutlineTransparency = 0
+		hl.Enabled = false
+		hl.Parent = model
+		obj.highlight = hl
+	end
+
+	if adornee and (not obj.billboard or obj.billboard.Parent ~= adornee) then
+		if obj.billboard then
+			pcall(function() obj.billboard:Destroy() end)
+		end
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "NpcEspTag"
+		bb.AlwaysOnTop = true
+		bb.Size = UDim2.fromOffset(230, 22)
+		bb.StudsOffset = Vector3.new(0, 3.0, 0)
+		bb.Enabled = false
+		bb.Parent = adornee
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 13
+		lbl.TextStrokeTransparency = 0.25
+		lbl.Parent = bb
+
+		obj.billboard = bb
+		obj.nameLabel = lbl
+	end
+	return obj
+end
+
+local function getNpcRoots()
+	local roots = {}
+	local mapFolder = Workspace:FindFirstChild("Map")
+	local questFolder = mapFolder and mapFolder:FindFirstChild("QuestNPC")
+	local specialFolder = Workspace:FindFirstChild("Special Npcs")
+	local monstersFolder = Workspace:FindFirstChild("Monsters")
+	local spawnsFolder = Workspace:FindFirstChild("MonsterSpawns")
+	if questFolder then table.insert(roots, questFolder) end
+	if specialFolder then table.insert(roots, specialFolder) end
+	if monstersFolder then table.insert(roots, monstersFolder) end
+	if spawnsFolder then table.insert(roots, spawnsFolder) end
+	return roots
+end
+
+local function rebuildNpcRegistry()
+	table.clear(NpcRegistry)
+	local seen = {}
+	for _, root in ipairs(getNpcRoots()) do
+		local candidates = (root.Name == "Monsters" or root.Name == "MonsterSpawns")
+			and root:GetChildren()
+			or root:GetDescendants()
+		for _, desc in ipairs(candidates) do
+			if desc:IsA("Model") and not seen[desc] then
+				local group, label, key, tier = matchNpcModel(desc, root.Name)
+				if group then
+					local adornee = getModelAdornee(desc)
+					if adornee then
+						seen[desc] = true
+						table.insert(NpcRegistry, {
+							model = desc,
+							adornee = adornee,
+							group = group,
+							label = label,
+							key = key,
+							tier = tier,
+						})
+					end
+				end
+			end
+		end
+	end
+end
+
+local function bindNpcWatchers()
+	for _, root in ipairs(getNpcRoots()) do
+		trackConn(root.DescendantAdded:Connect(function(desc)
+			if desc:IsA("Model") or desc:IsA("BasePart") then
+				npcDirty = true
+			end
+		end))
+	end
+end
+
+local function anyEspActive()
+	if State.DeviceMode == "Lite" then
+		return false
+	end
+	if State.ShowInnocent or State.ShowHero or State.ShowVillain or State.PlayerChams or State.PlayerOutlines or State.PlayerNames or State.PlayerTracers or State.PlayerBoxes then
+		return true
+	end
+	for _, v in pairs(State.QuestEnabled) do if v then return true end end
+	for _, v in pairs(State.SellerEnabled) do if v then return true end end
+	for _, v in pairs(State.EnemyTierEnabled) do if v then return true end end
+	for _, v in pairs(State.EventEnabled) do if v then return true end end
+	return false
+end
+
 local function anyAutomationActive()
 	return State.AutoMove
 		or State.AutoJump
@@ -986,6 +1586,7 @@ local function anyAutomationActive()
 		or State.WalkRun
 		or State.AuraToggle
 		or State.NoClip
+		or anyEspActive()
 end
 
 local function applyTheme()
@@ -1068,6 +1669,10 @@ local function applyTheme()
 		styleToggleButton(stateKey, State[stateKey] == true)
 	end
 
+	for _, refreshFn in ipairs(UIRefs.EspChecklistRefreshFns) do
+		pcall(refreshFn)
+	end
+
 	local active = anyAutomationActive()
 	for _, led in ipairs(UIRefs.YokeLEDs) do
 		if led.core and led.core.Parent then
@@ -1127,7 +1732,7 @@ local function selectTab(tabId)
 	if State.ScriptTerminated then
 		return
 	end
-	if State.DeviceMode == "Lite" and tabId == "Calculator" then
+	if State.DeviceMode == "Lite" and (tabId == "ESP" or tabId == "Calculator") then
 		tabId = "AUTO"
 	end
 	State.ActiveTab = tabId
@@ -1159,9 +1764,10 @@ local function applyDualModeLayout()
 		State.WalkRun = false
 		sendKeyUp(AutoFeatureMeta.WalkRun.actionKey)
 		walkRunHeld = false
+		clearAllEspVisuals()
 	end
 
-	local visibleTabs = isLite and { "AUTO", "ESP", "Settings" } or { "AUTO", "ESP", "Calculator", "Settings" }
+	local visibleTabs = isLite and { "AUTO", "Settings" } or { "AUTO", "ESP", "Calculator", "Settings" }
 	local tabCount = #visibleTabs
 	for i, tabName in ipairs(visibleTabs) do
 		local holder = UIRefs.TabHolders[tabName]
@@ -1171,11 +1777,14 @@ local function applyDualModeLayout()
 			holder.Position = UDim2.new((i - 1) / tabCount, 4, 0, 3)
 		end
 	end
+	if UIRefs.TabHolders["ESP"] then
+		UIRefs.TabHolders["ESP"].Visible = not isLite
+	end
 	if UIRefs.TabHolders["Calculator"] then
 		UIRefs.TabHolders["Calculator"].Visible = not isLite
 	end
 
-	if isLite and State.ActiveTab == "Calculator" then
+	if isLite and (State.ActiveTab == "ESP" or State.ActiveTab == "Calculator") then
 		selectTab("AUTO")
 	else
 		selectTab(State.ActiveTab)
@@ -1320,6 +1929,9 @@ local function setPanelVisible(vis)
 	if UIRefs.MainFrame and not splashActive then
 		UIRefs.MainFrame.Visible = vis
 	end
+	if not vis then
+		hideAllAnchorDiamonds()
+	end
 	applyDualModeLayout()
 end
 
@@ -1362,6 +1974,22 @@ local function stopAllAutomations()
 	State.AuraToggle = false
 	State.NoClip = false
 	State.ListeningForUiKey = false
+
+	-- Stop all ESP toggles + visuals
+	State.ShowInnocent = false
+	State.ShowHero = false
+	State.ShowVillain = false
+	State.PlayerChams = false
+	State.PlayerOutlines = false
+	State.PlayerNames = false
+	State.PlayerTracers = false
+	State.PlayerBoxes = false
+	for k in pairs(State.QuestEnabled) do State.QuestEnabled[k] = false end
+	for k in pairs(State.SellerEnabled) do State.SellerEnabled[k] = false end
+	for k in pairs(State.EnemyTierEnabled) do State.EnemyTierEnabled[k] = false end
+	for k in pairs(State.EventEnabled) do State.EventEnabled[k] = false end
+	clearAllEspVisuals()
+
 	sendKeyUp(AutoFeatureMeta.WalkRun.actionKey)
 	walkRunHeld = false
 	setCharacterCollisions(true)
@@ -1377,13 +2005,6 @@ local function terminateScript()
 	State.ScriptTerminated = true
 	splashToken += 1
 	splashActive = false
-
-	if espCtrl then
-		pcall(function()
-			espCtrl.Terminate()
-		end)
-		espCtrl = nil
-	end
 
 	stopAllAutomations()
 	State.FullBright = false
@@ -1404,10 +2025,6 @@ local function terminateScript()
 		activeSkipBtn:Destroy()
 		activeSkipBtn = nil
 	end
-	if activeFfBtn and activeFfBtn.Parent then
-		activeFfBtn:Destroy()
-		activeFfBtn = nil
-	end
 	if screenGui and screenGui.Parent then
 		screenGui:Destroy()
 		screenGui = nil
@@ -1421,7 +2038,7 @@ screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = guiParent
 
--- Floating Yoke Badge (Draggable + Rune Sigil Treatment)
+-- Floating Yoke Badge
 local initialBadgePos = UDim2.new(0, 18, 0.5, -32)
 if type(saved.WatcherBtnPos) == "table" then
 	initialBadgePos = UDim2.new(
@@ -1625,7 +2242,7 @@ local function createTabButton(tabId, displayText, index, total)
 	btn.Text = displayText
 	btn.TextColor3 = t.Muted
 	btn.Font = FONT_TITLE
-	btn.TextSize = 14
+	btn.TextSize = 13
 	btn.ZIndex = 9
 	btn.Parent = holder
 	addCorner(btn, 6)
@@ -1810,6 +2427,186 @@ local function addAutoFeatureRow(parent, stateKey, order)
 
 	UIRefs.AutoRows[stateKey] = row
 	return row
+end
+
+local function addEspToggleRow(parent, labelText, stateKey, order, tagColor)
+	local t = currentTheme()
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -10, 0, 44)
+	row.BackgroundColor3 = t.Surface
+	row.BorderSizePixel = 0
+	row.LayoutOrder = order
+	row.Parent = parent
+	registerThemed(row, "surface")
+	addCorner(row, 7)
+	applyStroke(row, 1, 0.15, "border")
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.72, -10, 1, 0)
+	lbl.Position = UDim2.fromOffset(12, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = labelText
+	lbl.TextColor3 = tagColor or t.Text
+	lbl.Font = FONT_BODY
+	lbl.TextSize = 14
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = row
+	if not tagColor then
+		registerThemed(lbl, "text")
+	end
+
+	local btn = createConcentricToggle(row, stateKey)
+	btn.MouseButton1Click:Connect(function()
+		onStateToggled(stateKey, not State[stateKey])
+	end)
+	return row
+end
+
+local function addEspChecklistDrawer(parent, headerTitle, accentColor, items, mapTable, order)
+	local t = currentTheme()
+	local expanded = false
+
+	local drawerHolder = Instance.new("Frame")
+	drawerHolder.Size = UDim2.new(1, -10, 0, 44)
+	drawerHolder.BackgroundTransparency = 1
+	drawerHolder.LayoutOrder = order
+	drawerHolder.Parent = parent
+
+	local headerBtn = Instance.new("TextButton")
+	headerBtn.Size = UDim2.new(1, 0, 0, 44)
+	headerBtn.BackgroundColor3 = t.Surface
+	headerBtn.BorderSizePixel = 0
+	headerBtn.Text = ""
+	headerBtn.AutoButtonColor = false
+	headerBtn.Parent = drawerHolder
+	registerThemed(headerBtn, "surface")
+	addCorner(headerBtn, 7)
+	applyStroke(headerBtn, 1, 0.15, "border")
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -48, 1, 0)
+	lbl.Position = UDim2.fromOffset(12, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = headerTitle
+	lbl.TextColor3 = accentColor
+	lbl.Font = FONT_BODY
+	lbl.TextSize = 14
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = headerBtn
+
+	local arrow = Instance.new("TextLabel")
+	arrow.Size = UDim2.fromOffset(28, 28)
+	arrow.Position = UDim2.new(1, -36, 0.5, -14)
+	arrow.BackgroundColor3 = t.Control
+	arrow.BorderSizePixel = 0
+	arrow.Text = "+"
+	arrow.TextColor3 = t.Text
+	arrow.Font = FONT_TITLE
+	arrow.TextSize = 14
+	arrow.Parent = headerBtn
+	registerThemed(arrow, "control")
+	registerThemed(arrow, "text")
+	addCorner(arrow, 5)
+	applyStroke(arrow, 1, 0.15, "border")
+
+	local drawer = Instance.new("Frame")
+	drawer.Size = UDim2.new(1, 0, 0, #items * 34 + 10)
+	drawer.Position = UDim2.fromOffset(0, 50)
+	drawer.BackgroundColor3 = t.Primary
+	drawer.BorderSizePixel = 0
+	drawer.Visible = false
+	drawer.Parent = drawerHolder
+	registerThemed(drawer, "primary")
+	addCorner(drawer, 7)
+	applyStroke(drawer, 1, 0.15, "border")
+
+	local dList = Instance.new("UIListLayout", drawer)
+	dList.Padding = UDim.new(0, 4)
+	dList.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local dPad = Instance.new("UIPadding", drawer)
+	dPad.PaddingTop = UDim.new(0, 5)
+	dPad.PaddingBottom = UDim.new(0, 5)
+	dPad.PaddingLeft = UDim.new(0, 5)
+	dPad.PaddingRight = UDim.new(0, 5)
+
+	local rowRefreshers = {}
+	for idx, itemName in ipairs(items) do
+		local cur = currentTheme()
+		local row = Instance.new("TextButton")
+		row.Size = UDim2.new(1, 0, 0, 30)
+		row.LayoutOrder = idx
+		row.BackgroundColor3 = cur.Control
+		row.BorderSizePixel = 0
+		row.Text = ""
+		row.AutoButtonColor = false
+		row.Parent = drawer
+		registerThemed(row, "control")
+		addCorner(row, 5)
+		applyStroke(row, 1, 0.20, "border")
+
+		local box = Instance.new("TextLabel")
+		box.Size = UDim2.fromOffset(20, 20)
+		box.Position = UDim2.fromOffset(6, 5)
+		box.Font = FONT_TITLE
+		box.TextSize = 12
+		box.Parent = row
+		addCorner(box, 4)
+
+		local itemLbl = Instance.new("TextLabel")
+		itemLbl.Size = UDim2.new(1, -36, 1, 0)
+		itemLbl.Position = UDim2.fromOffset(32, 0)
+		itemLbl.BackgroundTransparency = 1
+		itemLbl.Text = itemName
+		itemLbl.TextColor3 = cur.Text
+		itemLbl.Font = FONT_BODY
+		itemLbl.TextSize = 12
+		itemLbl.TextXAlignment = Enum.TextXAlignment.Left
+		itemLbl.Parent = row
+		registerThemed(itemLbl, "text")
+
+		local function refreshRow()
+			local c = currentTheme()
+			local on = mapTable[itemName] == true
+			box.Text = on and "✓" or ""
+			box.BackgroundColor3 = on and accentColor or c.Primary
+			box.TextColor3 = c.Border
+		end
+
+		trackConn(row.MouseButton1Click:Connect(function()
+			mapTable[itemName] = not mapTable[itemName]
+			npcDirty = true
+			refreshRow()
+			if mapTable == State.EnemyTierEnabled and not mapTable[itemName] then
+				local tierPrefix = itemName:match("^(T%d+)")
+				if tierPrefix then
+					destroyAnchorDiamond(tierPrefix)
+				end
+			end
+			refreshAllVisuals()
+		end))
+		refreshRow()
+		table.insert(rowRefreshers, refreshRow)
+	end
+
+	local function syncDrawer()
+		drawer.Visible = expanded
+		arrow.Text = expanded and "-" or "+"
+		drawerHolder.Size = UDim2.new(1, -10, 0, expanded and (56 + #items * 34 + 10) or 44)
+		for _, fn in ipairs(rowRefreshers) do
+			fn()
+		end
+		syncAllScrollFrames()
+	end
+
+	trackConn(headerBtn.MouseButton1Click:Connect(function()
+		expanded = not expanded
+		syncDrawer()
+	end))
+
+	table.insert(UIRefs.EspChecklistRefreshFns, syncDrawer)
+	return drawerHolder
 end
 
 local function addToggleRow(parent, labelText, stateKey, order, liteEligible, keyTag)
@@ -2030,365 +2827,11 @@ local function addCalcInputRow(parent, labelText, initialText, placeholderText, 
 	return box
 end
 
--- ESP Module (Player Highlight / Box / Tracer / Name / Distance ESP)
-local EspModule = {}
-
-function EspModule.Mount(opts)
-	opts = opts or {}
-	local pageFrame = opts.PageFrame
-	local isTerminatedFn = opts.IsTerminated or function() return false end
-	local trackExternalConn = opts.TrackConn or function(c) return c end
-
-	local espState = {
-		Enabled = false,
-		ShowBox = true,
-		ShowName = true,
-		ShowDistance = true,
-		ShowTracer = false,
-		TeamCheck = false,
-		MaxDistance = 2500,
-	}
-
-	local localConns = {}
-	local entries = {}
-	local espGui = Instance.new("ScreenGui")
-	espGui.Name = "AutopilotEspOverlay"
-	espGui.ResetOnSpawn = false
-	espGui.IgnoreGuiInset = true
-	espGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	espGui.DisplayOrder = 5
-	espGui.Parent = guiParent
-
-	local function addLocalConn(c)
-		if c then
-			table.insert(localConns, c)
-			trackExternalConn(c)
-		end
-		return c
-	end
-
-	local function makeEspRow(labelText, order, initialText, onToggle)
-		local t = currentTheme()
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -10, 0, 44)
-		row.BackgroundColor3 = t.Surface
-		row.BorderSizePixel = 0
-		row.LayoutOrder = order
-		row.Parent = pageFrame
-		registerThemed(row, "surface")
-		addCorner(row, 7)
-		applyStroke(row, 1, 0.15, "border")
-
-		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(0.62, -10, 1, 0)
-		lbl.Position = UDim2.fromOffset(12, 0)
-		lbl.BackgroundTransparency = 1
-		lbl.Text = labelText
-		lbl.TextColor3 = t.Text
-		lbl.Font = FONT_BODY
-		lbl.TextSize = 14
-		lbl.TextXAlignment = Enum.TextXAlignment.Left
-		lbl.Parent = row
-		registerThemed(lbl, "text")
-
-		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.fromOffset(82, 28)
-		btn.Position = UDim2.new(1, -94, 0.5, -14)
-		btn.BackgroundColor3 = initialText == "ON" and t.Accent or t.Control
-		btn.BorderSizePixel = 0
-		btn.Text = initialText
-		btn.TextColor3 = t.Text
-		btn.Font = FONT_TITLE
-		btn.TextSize = 12
-		btn.Parent = row
-		registerThemed(btn, "text")
-		addCorner(btn, 6)
-		applyStroke(btn, 1, 0.15, "border")
-
-		local function syncBtn(active)
-			local cur = currentTheme()
-			btn.Text = active and "ON" or "OFF"
-			btn.BackgroundColor3 = active and cur.Accent or cur.Control
-			btn.TextColor3 = (active and cur.soulActiveText) and COLOR_BORDER or cur.Text
-		end
-
-		addLocalConn(btn.MouseButton1Click:Connect(function()
-			local nextVal = onToggle()
-			syncBtn(nextVal)
-		end))
-
-		return row, syncBtn
-	end
-
-	addSectionHeader(pageFrame, "Player ESP", 1)
-
-	local syncMaster, syncBox, syncName, syncDist, syncTracer, syncTeam
-	_, syncMaster = makeEspRow("Master ESP", 2, "OFF", function()
-		espState.Enabled = not espState.Enabled
-		return espState.Enabled
-	end)
-	_, syncBox = makeEspRow("Highlight & Box", 3, "ON", function()
-		espState.ShowBox = not espState.ShowBox
-		return espState.ShowBox
-	end)
-	_, syncName = makeEspRow("Player Names", 4, "ON", function()
-		espState.ShowName = not espState.ShowName
-		return espState.ShowName
-	end)
-	_, syncDist = makeEspRow("Distance Tag", 5, "ON", function()
-		espState.ShowDistance = not espState.ShowDistance
-		return espState.ShowDistance
-	end)
-	_, syncTracer = makeEspRow("Screen Tracer", 6, "OFF", function()
-		espState.ShowTracer = not espState.ShowTracer
-		return espState.ShowTracer
-	end)
-	_, syncTeam = makeEspRow("Hide Teammates", 7, "OFF", function()
-		espState.TeamCheck = not espState.TeamCheck
-		return espState.TeamCheck
-	end)
-
-	local function clearPlayerVisuals(player)
-		local entry = entries[player]
-		if not entry then
-			return
-		end
-		if entry.highlight and entry.highlight.Parent then
-			entry.highlight:Destroy()
-		end
-		if entry.boxFrame and entry.boxFrame.Parent then
-			entry.boxFrame:Destroy()
-		end
-		if entry.tagLabel and entry.tagLabel.Parent then
-			entry.tagLabel:Destroy()
-		end
-		if entry.tracerFrame and entry.tracerFrame.Parent then
-			entry.tracerFrame:Destroy()
-		end
-		entries[player] = nil
-	end
-
-	local function ensurePlayerVisuals(player)
-		if player == LocalPlayer or entries[player] then
-			return entries[player]
-		end
-		local t = currentTheme()
-
-		local highlight = Instance.new("Highlight")
-		highlight.Name = "AutopilotEspHighlight"
-		highlight.FillColor = t.Ring
-		highlight.OutlineColor = t.Text
-		highlight.FillTransparency = 0.65
-		highlight.OutlineTransparency = 0.1
-		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		highlight.Enabled = false
-		highlight.Parent = espGui
-
-		local boxFrame = Instance.new("Frame")
-		boxFrame.Name = "EspBox"
-		boxFrame.BackgroundTransparency = 1
-		boxFrame.BorderSizePixel = 0
-		boxFrame.Visible = false
-		boxFrame.Parent = espGui
-		local boxStroke = Instance.new("UIStroke")
-		boxStroke.Thickness = 1.4
-		boxStroke.Color = t.Ring
-		boxStroke.Parent = boxFrame
-
-		local tagLabel = Instance.new("TextLabel")
-		tagLabel.Name = "EspTag"
-		tagLabel.AnchorPoint = Vector2.new(0.5, 1)
-		tagLabel.BackgroundColor3 = COLOR_BORDER
-		tagLabel.BackgroundTransparency = 0.35
-		tagLabel.BorderSizePixel = 0
-		tagLabel.Font = FONT_BODY
-		tagLabel.TextSize = 11
-		tagLabel.TextColor3 = t.Text
-		tagLabel.Visible = false
-		tagLabel.Parent = espGui
-		addCorner(tagLabel, 4)
-
-		local tracerFrame = Instance.new("Frame")
-		tracerFrame.Name = "EspTracer"
-		tracerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-		tracerFrame.BackgroundColor3 = t.Ring
-		tracerFrame.BorderSizePixel = 0
-		tracerFrame.Visible = false
-		tracerFrame.Parent = espGui
-
-		local entry = {
-			highlight = highlight,
-			boxFrame = boxFrame,
-			boxStroke = boxStroke,
-			tagLabel = tagLabel,
-			tracerFrame = tracerFrame,
-		}
-		entries[player] = entry
-		return entry
-	end
-
-	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr ~= LocalPlayer then
-			ensurePlayerVisuals(plr)
-		end
-	end
-
-	addLocalConn(Players.PlayerAdded:Connect(function(plr)
-		if plr ~= LocalPlayer then
-			ensurePlayerVisuals(plr)
-		end
-	end))
-
-	addLocalConn(Players.PlayerRemoving:Connect(function(plr)
-		clearPlayerVisuals(plr)
-	end))
-
-	addLocalConn(RunService.RenderStepped:Connect(function()
-		if isTerminatedFn() then
-			return
-		end
-		local cam = Workspace.CurrentCamera
-		if not espState.Enabled or not cam then
-			for _, entry in pairs(entries) do
-				entry.highlight.Enabled = false
-				entry.highlight.Adornee = nil
-				entry.boxFrame.Visible = false
-				entry.tagLabel.Visible = false
-				entry.tracerFrame.Visible = false
-			end
-			return
-		end
-
-		local t = currentTheme()
-		local vp = cam.ViewportSize
-		local origin = Vector2.new(vp.X * 0.5, vp.Y)
-		local myChar = LocalPlayer.Character
-		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-
-		for plr, entry in pairs(entries) do
-			local char = plr.Character
-			local root = char and char:FindFirstChild("HumanoidRootPart")
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			local isTeammate = espState.TeamCheck and LocalPlayer.Team ~= nil and plr.Team == LocalPlayer.Team
-
-			if not char or not root or not hum or hum.Health <= 0 or isTeammate then
-				entry.highlight.Enabled = false
-				entry.highlight.Adornee = nil
-				entry.boxFrame.Visible = false
-				entry.tagLabel.Visible = false
-				entry.tracerFrame.Visible = false
-			else
-				local dist = myRoot and (root.Position - myRoot.Position).Magnitude or (cam.CFrame.Position - root.Position).Magnitude
-				if dist > espState.MaxDistance then
-					entry.highlight.Enabled = false
-					entry.highlight.Adornee = nil
-					entry.boxFrame.Visible = false
-					entry.tagLabel.Visible = false
-					entry.tracerFrame.Visible = false
-				else
-					entry.highlight.Adornee = char
-					entry.highlight.FillColor = t.Ring
-					entry.highlight.OutlineColor = t.Text
-					entry.highlight.Enabled = espState.ShowBox
-
-					local screenPos, onScreen = cam:WorldToViewportPoint(root.Position)
-					if not onScreen or screenPos.Z <= 0 then
-						entry.boxFrame.Visible = false
-						entry.tagLabel.Visible = false
-						entry.tracerFrame.Visible = false
-					else
-						local topPos = cam:WorldToViewportPoint(root.Position + Vector3.new(0, 3.1, 0))
-						local botPos = cam:WorldToViewportPoint(root.Position - Vector3.new(0, 3.2, 0))
-						local height = math.max(18, math.abs(botPos.Y - topPos.Y))
-						local width = math.max(12, height * 0.58)
-						local center = Vector2.new(screenPos.X, (topPos.Y + botPos.Y) * 0.5)
-
-						entry.boxStroke.Color = t.Ring
-						entry.boxFrame.Size = UDim2.fromOffset(width, height)
-						entry.boxFrame.Position = UDim2.fromOffset(center.X - width * 0.5, center.Y - height * 0.5)
-						entry.boxFrame.Visible = espState.ShowBox
-
-						local parts = {}
-						if espState.ShowName then
-							table.insert(parts, plr.DisplayName)
-						end
-						if espState.ShowDistance then
-							table.insert(parts, string.format("[%dm]", math.floor(dist)))
-						end
-						if #parts > 0 then
-							local text = table.concat(parts, " ")
-							entry.tagLabel.Text = text
-							entry.tagLabel.TextColor3 = t.Text
-							entry.tagLabel.Size = UDim2.fromOffset(math.max(54, #text * 7 + 12), 18)
-							entry.tagLabel.Position = UDim2.fromOffset(center.X, topPos.Y - 4)
-							entry.tagLabel.Visible = true
-						else
-							entry.tagLabel.Visible = false
-						end
-
-						if espState.ShowTracer then
-							local target2D = Vector2.new(screenPos.X, screenPos.Y)
-							local delta = target2D - origin
-							local len = delta.Magnitude
-							if len > 2 then
-								entry.tracerFrame.BackgroundColor3 = t.Ring
-								entry.tracerFrame.Size = UDim2.fromOffset(len, 1.5)
-								entry.tracerFrame.Position = UDim2.fromOffset((origin.X + target2D.X) * 0.5, (origin.Y + target2D.Y) * 0.5)
-								entry.tracerFrame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
-								entry.tracerFrame.Visible = true
-							else
-								entry.tracerFrame.Visible = false
-							end
-						else
-							entry.tracerFrame.Visible = false
-						end
-					end
-				end
-			end
-		end
-	end))
-
-	return {
-		RefreshTheme = function()
-			syncMaster(espState.Enabled)
-			syncBox(espState.ShowBox)
-			syncName(espState.ShowName)
-			syncDist(espState.ShowDistance)
-			syncTracer(espState.ShowTracer)
-			syncTeam(espState.TeamCheck)
-		end,
-		Terminate = function()
-			for _, conn in ipairs(localConns) do
-				if conn and conn.Connected then
-					pcall(function()
-						conn:Disconnect()
-					end)
-				end
-			end
-			table.clear(localConns)
-			for plr in pairs(entries) do
-				clearPlayerVisuals(plr)
-			end
-			if espGui and espGui.Parent then
-				espGui:Destroy()
-			end
-		end,
-	}
-end
-
 -- Tabs (AUTO -> ESP -> CALCULATOR -> SETTINGS)
 local autoPage = createTabButton("AUTO", "AUTO", 1, 4)
 local espPage = createTabButton("ESP", "ESP", 2, 4)
 local calcPage = createTabButton("Calculator", "CALCULATOR", 3, 4)
 local settingsPage = createTabButton("Settings", "SETTINGS", 4, 4)
-
-espCtrl = EspModule.Mount({
-	LocalPlayer = LocalPlayer,
-	PageFrame = espPage,
-	IsHubVisible = function() return State.Visible and not State.Minimized end,
-	IsTerminated = function() return State.ScriptTerminated end,
-	TrackConn = trackConn,
-})
 
 -- AUTO Tab
 local moveRow = addAutoFeatureRow(autoPage, "AutoMove", 2)
@@ -2406,6 +2849,62 @@ addSectionHeader(autoPage, "Combat", 6, { punchRow, orbRow, bulletRow, soulRow }
 local walkRunRow = addAutoFeatureRow(autoPage, "WalkRun", 12)
 local auraRow = addAutoFeatureRow(autoPage, "AuraToggle", 13)
 addSectionHeader(autoPage, "Toggles", 11, { walkRunRow, auraRow })
+
+-- ESP Tab (styled identically to The Autopilot)
+addSectionHeader(espPage, "Player ESP", 1)
+addEspToggleRow(espPage, "Show Innocents (Gray)", "ShowInnocent", 2, PLAYER_COLORS.Innocent)
+addEspToggleRow(espPage, "Show Heroes (Blue)", "ShowHero", PLAYER_COLORS.Hero)
+addEspToggleRow(espPage, "Show Villains (Red)", "ShowVillain", PLAYER_COLORS.Villain)
+addEspToggleRow(espPage, "Character Chams", "PlayerChams", 3)
+addEspToggleRow(espPage, "Outlines", "PlayerOutlines", 4)
+addEspToggleRow(espPage, "Names (Default ON)", "PlayerNames", 5)
+addEspToggleRow(espPage, "Tracers" .. (hasDrawing and "" or " (N/A)"), "PlayerTracers", 6)
+addEspToggleRow(espPage, "2D Boxes" .. (hasDrawing and "" or " (N/A)"), "PlayerBoxes", 7)
+
+addSectionHeader(espPage, "NPC ESP", 8)
+addEspChecklistDrawer(espPage, "Quest Givers (Yellow)", NPC_COLORS.Quest, QUEST_NPCS, State.QuestEnabled, 9)
+addEspChecklistDrawer(espPage, "Sellers (Green)", NPC_COLORS.Seller, SELLER_NPCS, State.SellerEnabled, 10)
+addEspChecklistDrawer(espPage, "Enemies/Gangs (Purple)", NPC_COLORS.Enemy, ENEMY_TIERS, State.EnemyTierEnabled, 11)
+addEspChecklistDrawer(espPage, "Event Bosses (Orange)", NPC_COLORS.Event, EVENT_NPCS, State.EventEnabled, 12)
+
+do
+	local t = currentTheme()
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -10, 0, 46)
+	row.BackgroundColor3 = t.Surface
+	row.BorderSizePixel = 0
+	row.LayoutOrder = 13
+	row.Parent = espPage
+	registerThemed(row, "surface")
+	addCorner(row, 7)
+	applyStroke(row, 1, 0.15, "border")
+
+	local refreshBtn = Instance.new("TextButton")
+	refreshBtn.Size = UDim2.new(1, -16, 0, 32)
+	refreshBtn.Position = UDim2.fromOffset(8, 7)
+	refreshBtn.BackgroundColor3 = t.Control
+	refreshBtn.BorderSizePixel = 0
+	refreshBtn.Text = "Refresh NPCs"
+	refreshBtn.TextColor3 = t.Text
+	refreshBtn.Font = FONT_TITLE
+	refreshBtn.TextSize = 13
+	refreshBtn.Parent = row
+	registerThemed(refreshBtn, "control")
+	registerThemed(refreshBtn, "text")
+	addCorner(refreshBtn, 6)
+	applyStroke(refreshBtn, 1, 0.15, "border")
+
+	refreshBtn.MouseButton1Click:Connect(function()
+		npcDirty = true
+		rebuildNpcRegistry()
+		refreshBtn.Text = "NPCs Refreshed!"
+		task.delay(1.2, function()
+			if refreshBtn and not State.ScriptTerminated then
+				refreshBtn.Text = "Refresh NPCs"
+			end
+		end)
+	end)
+end
 
 -- CALCULATOR Tab
 addSectionHeader(calcPage, "Quick Mode Stat Calculator", 1)
@@ -2687,9 +3186,6 @@ do
 			persistDesignState()
 			list.Visible = false
 			applyTheme()
-			if espCtrl then
-				pcall(espCtrl.RefreshTheme)
-			end
 			syncAllScrollFrames()
 		end))
 	end
@@ -3096,10 +3592,6 @@ local function playSplashThenOpen(duration)
 		activeSkipBtn:Destroy()
 		activeSkipBtn = nil
 	end
-	if activeFfBtn and activeFfBtn.Parent then
-		activeFfBtn:Destroy()
-		activeFfBtn = nil
-	end
 
 	local splashFrame = Instance.new("Frame")
 	splashFrame.Name = "AutopilotSplash"
@@ -3118,17 +3610,15 @@ local function playSplashThenOpen(duration)
 	splashScale.Scale = (State.DeviceMode == "Lite") and 0.80 or 1.0
 	splashScale.Parent = splashFrame
 
-	local fastForwardBoost = 1
-
 	local skipSplashBtn = Instance.new("TextButton")
 	skipSplashBtn.Name = "SkipSplashButton"
-	skipSplashBtn.AnchorPoint = Vector2.new(0, 1)
-	skipSplashBtn.Size = UDim2.fromOffset(58, 22)
-	skipSplashBtn.Position = UDim2.new(0.5, 118, 0.5, -128)
+	skipSplashBtn.AnchorPoint = Vector2.new(1, 1)
+	skipSplashBtn.Size = UDim2.fromOffset(76, 22)
+	skipSplashBtn.Position = UDim2.new(0.5, 210, 0.5, -128)
 	skipSplashBtn.BackgroundColor3 = t.Surface
 	skipSplashBtn.BackgroundTransparency = 0.82
 	skipSplashBtn.BorderSizePixel = 0
-	skipSplashBtn.Text = "SKIP"
+	skipSplashBtn.Text = "SKIP ⏭"
 	skipSplashBtn.TextColor3 = t.Text
 	skipSplashBtn.TextTransparency = 0.42
 	skipSplashBtn.Font = FONT_TITLE
@@ -3139,25 +3629,6 @@ local function playSplashThenOpen(duration)
 	applyStroke(skipSplashBtn, 1, 0.78, "border")
 	activeSkipBtn = skipSplashBtn
 
-	local ffSplashBtn = Instance.new("TextButton")
-	ffSplashBtn.Name = "FastForwardSplashButton"
-	ffSplashBtn.AnchorPoint = Vector2.new(0, 1)
-	ffSplashBtn.Size = UDim2.fromOffset(38, 22)
-	ffSplashBtn.Position = UDim2.new(0.5, 180, 0.5, -128)
-	ffSplashBtn.BackgroundColor3 = t.Surface
-	ffSplashBtn.BackgroundTransparency = 0.74
-	ffSplashBtn.BorderSizePixel = 0
-	ffSplashBtn.Text = "-->"
-	ffSplashBtn.TextColor3 = t.Text
-	ffSplashBtn.TextTransparency = 0.25
-	ffSplashBtn.Font = FONT_TITLE
-	ffSplashBtn.TextSize = 10
-	ffSplashBtn.ZIndex = 60
-	ffSplashBtn.Parent = screenGui
-	addCorner(ffSplashBtn, 6)
-	applyStroke(ffSplashBtn, 1, 0.65, "border")
-	activeFfBtn = ffSplashBtn
-
 	local function finishSplash()
 		splashToken += 1
 		if skipSplashBtn and skipSplashBtn.Parent then
@@ -3165,12 +3636,6 @@ local function playSplashThenOpen(duration)
 		end
 		if activeSkipBtn == skipSplashBtn then
 			activeSkipBtn = nil
-		end
-		if ffSplashBtn and ffSplashBtn.Parent then
-			ffSplashBtn:Destroy()
-		end
-		if activeFfBtn == ffSplashBtn then
-			activeFfBtn = nil
 		end
 		if splashFrame and splashFrame.Parent then
 			splashFrame:Destroy()
@@ -3184,11 +3649,6 @@ local function playSplashThenOpen(duration)
 	end
 
 	skipSplashBtn.MouseButton1Click:Connect(finishSplash)
-	ffSplashBtn.MouseButton1Click:Connect(function()
-		fastForwardBoost = (fastForwardBoost == 1) and 3 or 1
-		ffSplashBtn.Text = (fastForwardBoost > 1) and "3x -->" or "-->"
-		ffSplashBtn.BackgroundTransparency = (fastForwardBoost > 1) and 0.48 or 0.74
-	end)
 
 	createFlightYokeIcon(splashFrame, 68, UDim2.new(0.5, 0, 0, 56), Vector2.new(0.5, 0.5), 52)
 
@@ -3256,7 +3716,7 @@ local function playSplashThenOpen(duration)
 		if State.ScriptTerminated or splashToken ~= myToken then
 			break
 		end
-		elapsed = math.min(duration, elapsed + (dt * fastForwardBoost))
+		elapsed = math.min(duration, elapsed + dt)
 		local alpha = elapsed / duration
 		barFill.Size = UDim2.new(alpha, 0, 1, 0)
 		statusText.Text = string.format("LOADING... %d%%", math.floor(alpha * 100 + 0.5))
@@ -3273,6 +3733,9 @@ refreshAllVisuals()
 mainFrame.Visible = false
 floatingBtn.Visible = false
 
+npcDirty = true
+bindNpcWatchers()
+
 do
 	local cam = Workspace.CurrentCamera
 	if cam then
@@ -3286,6 +3749,10 @@ do
 		end))
 	end
 end
+
+trackConn(Players.PlayerRemoving:Connect(function(player)
+	cleanupPlayer(player)
+end))
 
 trackConn(LocalPlayer.CharacterAdded:Connect(function(char)
 	if State.ScriptTerminated then
@@ -3361,6 +3828,223 @@ trackConn(RunService.Stepped:Connect(function()
 	setCharacterCollisions(false)
 end))
 
+-- ESP RenderStepped Loop (Full mode only)
+trackConn(RunService.RenderStepped:Connect(function(dt)
+	if State.ScriptTerminated or State.DeviceMode == "Lite" then
+		hideAllAnchorDiamonds()
+		return
+	end
+
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+
+	local vp = cam.ViewportSize
+	local bottomCenter = Vector2.new(vp.X * 0.5, vp.Y - 6)
+	local camPos = cam.CFrame.Position
+	local espAllowed = (not splashActive) and State.Visible
+
+	-- Player ESP
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player == LocalPlayer then
+			continue
+		end
+		local obj = ensurePlayerObjects(player)
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not espAllowed or not char or not hrp or not hum or hum.Health <= 0 then
+			if obj.highlight then obj.highlight.Enabled = false end
+			if obj.billboard then obj.billboard.Enabled = false end
+			if obj.tracer then obj.tracer.Visible = false end
+			if obj.box then obj.box.Visible = false end
+			continue
+		end
+
+		local side = getPlayerSide(player)
+		local show = shouldShowPlayerSide(side)
+		local color = PLAYER_COLORS[side] or PLAYER_COLORS.Innocent
+
+		if obj.highlight then
+			obj.highlight.Enabled = show and (State.PlayerChams or State.PlayerOutlines)
+			obj.highlight.FillColor = color
+			obj.highlight.OutlineColor = color
+			obj.highlight.FillTransparency = State.PlayerChams and 0.6 or 1
+			obj.highlight.OutlineTransparency = State.PlayerOutlines and 0 or 1
+		end
+
+		if obj.billboard and obj.nameLabel then
+			obj.billboard.Enabled = show and State.PlayerNames
+			obj.nameLabel.Text = string.format("%s [%s]", player.DisplayName, side)
+			obj.nameLabel.TextColor3 = color
+		end
+
+		if hasDrawing and (obj.tracer or obj.box) then
+			local pos, onScreen = cam:WorldToViewportPoint(hrp.Position)
+			if show and onScreen and pos.Z > 0 then
+				if obj.tracer then
+					obj.tracer.Visible = State.PlayerTracers
+					obj.tracer.From = bottomCenter
+					obj.tracer.To = Vector2.new(pos.X, pos.Y)
+					obj.tracer.Color = color
+				end
+				if obj.box then
+					local topPos = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3, 0))
+					local botPos = cam:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+					local h = math.max(10, math.abs(botPos.Y - topPos.Y))
+					local w = h * 0.55
+					obj.box.Visible = State.PlayerBoxes
+					obj.box.Size = Vector2.new(w, h)
+					obj.box.Position = Vector2.new(pos.X - w * 0.5, topPos.Y)
+					obj.box.Color = color
+				end
+			else
+				if obj.tracer then obj.tracer.Visible = false end
+				if obj.box then obj.box.Visible = false end
+			end
+		end
+	end
+
+	-- NPC ESP
+	lastNpcScan += dt
+	if npcDirty or lastNpcScan >= NPC_SCAN_INTERVAL then
+		lastNpcScan = 0
+		npcDirty = false
+		rebuildNpcRegistry()
+	end
+
+	local matched = {}
+	local liveTierCounts = {}
+	if espAllowed then
+		for _, entry in ipairs(NpcRegistry) do
+			local model = entry.model
+			if model and model.Parent and isNpcFilterEnabled(entry.group, entry.key) then
+				local adornee = entry.adornee
+				if not adornee or not adornee.Parent then
+					adornee = getModelAdornee(model)
+					entry.adornee = adornee
+				end
+				if adornee then
+					local dist = (adornee.Position - camPos).Magnitude
+					table.insert(matched, { entry = entry, adornee = adornee, dist = dist })
+					if entry.tier then
+						liveTierCounts[entry.tier] = (liveTierCounts[entry.tier] or 0) + 1
+					end
+				end
+			end
+		end
+	end
+
+	table.sort(matched, function(a, b)
+		return a.dist < b.dist
+	end)
+
+	local activeSet = {}
+	local highlightCount = 0
+	for _, item in ipairs(matched) do
+		local entry = item.entry
+		local model = entry.model
+		local adornee = item.adornee
+		local dist = item.dist
+		activeSet[model] = true
+
+		local obj = ensureNpcObjects(entry)
+		local col = NPC_COLORS[entry.group]
+		local isNear = (dist <= NPC_LOD_DISTANCE)
+
+		if obj.highlight then
+			if isNear and highlightCount < MAX_NPC_HIGHLIGHTS then
+				highlightCount += 1
+				obj.highlight.Enabled = true
+				obj.highlight.FillColor = col
+				obj.highlight.OutlineColor = col
+				obj.highlight.FillTransparency = 0.65
+				obj.highlight.OutlineTransparency = 0
+			else
+				obj.highlight.Enabled = false
+			end
+		end
+
+		if obj.billboard and obj.nameLabel then
+			obj.billboard.Enabled = isNear
+			obj.nameLabel.Text = entry.label
+			obj.nameLabel.TextColor3 = col
+		end
+
+		if hasDrawing and (obj.tracer or obj.box) then
+			local pos, onScreen = cam:WorldToViewportPoint(adornee.Position)
+			local showFar = (not isNear) and onScreen and (pos.Z > 0)
+			if obj.tracer then
+				obj.tracer.Visible = showFar
+				if showFar then
+					obj.tracer.From = bottomCenter
+					obj.tracer.To = Vector2.new(pos.X, pos.Y)
+					obj.tracer.Color = col
+				end
+			end
+			if obj.box then
+				obj.box.Visible = showFar
+				if showFar then
+					local topPos = cam:WorldToViewportPoint(adornee.Position + Vector3.new(0, 3, 0))
+					local botPos = cam:WorldToViewportPoint(adornee.Position - Vector3.new(0, 3, 0))
+					local h = math.max(10, math.abs(botPos.Y - topPos.Y))
+					local w = h * 0.55
+					obj.box.Size = Vector2.new(w, h)
+					obj.box.Position = Vector2.new(pos.X - w * 0.5, topPos.Y)
+					obj.box.Color = col
+				end
+			end
+		end
+	end
+
+	for model in pairs(NpcEsp) do
+		if not activeSet[model] then
+			cleanupNpc(model)
+		end
+	end
+
+	-- Purple anchor diamonds for toggled-on enemy tiers with no streamed mobs
+	for _, z in ipairs(ZONE_TIERS) do
+		local key = string.format("%s: %s (%s TP)", z.tier, z.gang, z.tp)
+		local enabled = espAllowed and (State.EnemyTierEnabled[key] == true)
+		local hasLive = (liveTierCounts[z.tier] or 0) > 0
+		if hasLive then
+			MISSING_TIMER[z.tier] = 0
+		else
+			MISSING_TIMER[z.tier] = (MISSING_TIMER[z.tier] or 0) + dt
+		end
+
+		if not enabled or hasLive or MISSING_TIMER[z.tier] < ANCHOR_GRACE_SECONDS then
+			hideAnchorDiamond(z.tier)
+		else
+			local d = ensureAnchorDiamond(z.tier)
+			if d then
+				local screenPos, onScreen = cam:WorldToViewportPoint(z.pos)
+				if onScreen and screenPos.Z > 0 then
+					local r = 10
+					local cx, cy = screenPos.X, screenPos.Y
+					pcall(function()
+						d.poly.PointA = Vector2.new(cx, cy - r)
+						d.poly.PointB = Vector2.new(cx + r, cy)
+						d.poly.PointC = Vector2.new(cx, cy + r)
+						d.poly.PointD = Vector2.new(cx - r, cy)
+						d.poly.Visible = true
+
+						local distStuds = math.floor((z.pos - camPos).Magnitude)
+						d.label.Text = string.format("%s %s (%s TP) [%d]", z.tier, z.gang, z.tp, distStuds)
+						d.label.Position = Vector2.new(cx, cy + r + 3)
+						d.label.Visible = true
+					end)
+				else
+					hideAnchorDiamond(z.tier)
+				end
+			end
+		end
+	end
+end))
+
+-- Automation loops
 task.spawn(function()
 	local moveIdx = 1
 	local sideIdx = 1
