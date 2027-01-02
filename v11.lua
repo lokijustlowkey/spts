@@ -393,11 +393,11 @@ local State = {
 	AutoOrb = false,
 	AutoBulletPunch = false,
 	AutoSoulAttack = false,
+	AutoSwordArray = false,
 
 	WalkRun = false,
 	AuraToggle = false,
 
-	-- Player ESP defaults (start ON)
 	ShowInnocent = true,
 	ShowHero = true,
 	ShowVillain = true,
@@ -407,7 +407,6 @@ local State = {
 	PlayerTracers = false,
 	PlayerBoxes = false,
 
-	-- NPC ESP filters
 	QuestEnabled = {},
 	SellerEnabled = {},
 	EnemyTierEnabled = {},
@@ -459,6 +458,7 @@ local AutoFeatureMeta = {
 	AutoOrb = { label = "Energy Sphere", keyLabel = "F5", toggleKey = Enum.KeyCode.F5, actionKey = Enum.KeyCode.R },
 	AutoBulletPunch = { label = "Bullet Punch", keyLabel = "F6", toggleKey = Enum.KeyCode.F6, actionKey = Enum.KeyCode.F },
 	AutoSoulAttack = { label = "Soul Attack", keyLabel = "F7", toggleKey = Enum.KeyCode.F7, actionKey = Enum.KeyCode.B },
+	AutoSwordArray = { label = "Sword Array", keyLabel = "F8", toggleKey = Enum.KeyCode.F8, actionKey = Enum.KeyCode.J },
 	WalkRun = { label = "Walk/Run", keyLabel = "No Key", toggleKey = nil, actionKey = Enum.KeyCode.LeftControl },
 	AuraToggle = { label = "Aura On/Off", keyLabel = "No Key", toggleKey = nil, actionKey = Enum.KeyCode.X },
 }
@@ -1075,7 +1075,6 @@ local function formatDurationShort(totalSeconds)
 	return table.concat(parts, " ")
 end
 
--- ESP Helpers (fixed from PDF)
 local function compactKey(s)
 	return tostring(s or ""):lower():gsub("[%s_%-]", "")
 end
@@ -1583,6 +1582,7 @@ local function anyAutomationActive()
 		or State.AutoOrb
 		or State.AutoBulletPunch
 		or State.AutoSoulAttack
+		or State.AutoSwordArray
 		or State.WalkRun
 		or State.AuraToggle
 		or State.NoClip
@@ -1761,6 +1761,7 @@ local function applyDualModeLayout()
 		State.AutoOrb = false
 		State.AutoBulletPunch = false
 		State.AutoSoulAttack = false
+		State.AutoSwordArray = false
 		State.WalkRun = false
 		sendKeyUp(AutoFeatureMeta.WalkRun.actionKey)
 		walkRunHeld = false
@@ -1929,9 +1930,6 @@ local function setPanelVisible(vis)
 	if UIRefs.MainFrame and not splashActive then
 		UIRefs.MainFrame.Visible = vis
 	end
-	if not vis then
-		hideAllAnchorDiamonds()
-	end
 	applyDualModeLayout()
 end
 
@@ -1970,12 +1968,12 @@ local function stopAllAutomations()
 	State.AutoOrb = false
 	State.AutoBulletPunch = false
 	State.AutoSoulAttack = false
+	State.AutoSwordArray = false
 	State.WalkRun = false
 	State.AuraToggle = false
 	State.NoClip = false
 	State.ListeningForUiKey = false
 
-	-- Stop all ESP toggles + visuals
 	State.ShowInnocent = false
 	State.ShowHero = false
 	State.ShowVillain = false
@@ -2038,7 +2036,6 @@ screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = guiParent
 
--- Floating Yoke Badge
 local initialBadgePos = UDim2.new(0, 18, 0.5, -32)
 if type(saved.WatcherBtnPos) == "table" then
 	initialBadgePos = UDim2.new(
@@ -2087,7 +2084,6 @@ attachDrag("WatcherRune", floatingBtn, floatingBtn, {
 	end,
 })
 
--- Main Frame
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainPanel"
 mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -2106,7 +2102,6 @@ registerThemed(mainFrame, "primary")
 addCorner(mainFrame, 14)
 applyStroke(mainFrame, 2, 0.05, "border")
 
--- Background 5-layer Rune Sigil Watermark
 local watermarkHolder = Instance.new("Frame")
 watermarkHolder.Name = "RuneWatermark"
 watermarkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -2124,7 +2119,6 @@ uiScale.Scale = 1.0
 uiScale.Parent = mainFrame
 UIRefs.UiScale = uiScale
 
--- Header
 local header = Instance.new("Frame")
 header.Name = "Header"
 header.Size = UDim2.new(1, -24, 0, 62)
@@ -2190,7 +2184,7 @@ registerThemed(closeBtn, "text")
 addCorner(closeBtn, 6)
 applyStroke(closeBtn, 1.1, 0.1, "border")
 closeBtn.MouseButton1Click:Connect(function()
-	setPanelVisible(false)
+	terminateScript()
 end)
 
 attachDrag("MainPanel", header, mainFrame, {
@@ -2201,7 +2195,6 @@ attachDrag("MainPanel", header, mainFrame, {
 	},
 })
 
--- Tab Bar
 local tabBar = Instance.new("Frame")
 tabBar.Name = "TabBar"
 tabBar.Size = UDim2.new(1, -24, 0, 40)
@@ -2345,6 +2338,7 @@ local function createConcentricToggle(parent, stateKey)
 	glow.BackgroundColor3 = t.Ring
 	glow.BackgroundTransparency = 1
 	glow.BorderSizePixel = 0
+	holder.Parent = parent
 	glow.Parent = holder
 	addCorner(glow, 10)
 
@@ -2827,13 +2821,11 @@ local function addCalcInputRow(parent, labelText, initialText, placeholderText, 
 	return box
 end
 
--- Tabs (AUTO -> ESP -> CALCULATOR -> SETTINGS)
 local autoPage = createTabButton("AUTO", "AUTO", 1, 4)
 local espPage = createTabButton("ESP", "ESP", 2, 4)
 local calcPage = createTabButton("Calculator", "CALCULATOR", 3, 4)
 local settingsPage = createTabButton("Settings", "SETTINGS", 4, 4)
 
--- AUTO Tab
 local moveRow = addAutoFeatureRow(autoPage, "AutoMove", 2)
 local jumpRow = addAutoFeatureRow(autoPage, "AutoJump", 3)
 local forwardRow = addAutoFeatureRow(autoPage, "AutoForward", 4)
@@ -2844,13 +2836,13 @@ local punchRow = addAutoFeatureRow(autoPage, "AutoPunch", 7)
 local orbRow = addAutoFeatureRow(autoPage, "AutoOrb", 8)
 local bulletRow = addAutoFeatureRow(autoPage, "AutoBulletPunch", 9)
 local soulRow = addAutoFeatureRow(autoPage, "AutoSoulAttack", 10)
-addSectionHeader(autoPage, "Combat", 6, { punchRow, orbRow, bulletRow, soulRow })
+local swordArrayRow = addAutoFeatureRow(autoPage, "AutoSwordArray", 11)
+addSectionHeader(autoPage, "Combat", 6, { punchRow, orbRow, bulletRow, soulRow, swordArrayRow })
 
-local walkRunRow = addAutoFeatureRow(autoPage, "WalkRun", 12)
-local auraRow = addAutoFeatureRow(autoPage, "AuraToggle", 13)
-addSectionHeader(autoPage, "Toggles", 11, { walkRunRow, auraRow })
+local walkRunRow = addAutoFeatureRow(autoPage, "WalkRun", 13)
+local auraRow = addAutoFeatureRow(autoPage, "AuraToggle", 14)
+addSectionHeader(autoPage, "Toggles", 12, { walkRunRow, auraRow })
 
--- ESP Tab (styled identically to The Autopilot)
 addSectionHeader(espPage, "Player ESP", 1)
 addEspToggleRow(espPage, "Show Innocents (Gray)", "ShowInnocent", 2, PLAYER_COLORS.Innocent)
 addEspToggleRow(espPage, "Show Heroes (Blue)", "ShowHero", PLAYER_COLORS.Hero)
@@ -2906,7 +2898,6 @@ do
 	end)
 end
 
--- CALCULATOR Tab
 addSectionHeader(calcPage, "Quick Mode Stat Calculator", 1)
 
 local statSelectorBtn = nil
@@ -3094,7 +3085,6 @@ UIRefs.CalcUpdateFn = function()
 	end
 end
 
--- SETTINGS Tab
 addSectionHeader(settingsPage, "Settings", 1)
 
 do
@@ -3535,7 +3525,6 @@ do
 	termBtn.MouseButton1Click:Connect(terminateScript)
 end
 
--- Footer
 local footer = Instance.new("Frame")
 footer.Name = "FooterStrip"
 footer.Size = UDim2.new(1, -24, 0, 28)
@@ -3576,7 +3565,6 @@ modeLbl.Parent = footer
 registerThemed(modeLbl, "muted")
 UIRefs.ModeFooterLabel = modeLbl
 
--- Splash Screen
 local function playSplashThenOpen(duration)
 	if State.ScriptTerminated then
 		return
@@ -3828,7 +3816,6 @@ trackConn(RunService.Stepped:Connect(function()
 	setCharacterCollisions(false)
 end))
 
--- ESP RenderStepped Loop (Full mode only)
 trackConn(RunService.RenderStepped:Connect(function(dt)
 	if State.ScriptTerminated or State.DeviceMode == "Lite" then
 		hideAllAnchorDiamonds()
@@ -3843,9 +3830,8 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
 	local vp = cam.ViewportSize
 	local bottomCenter = Vector2.new(vp.X * 0.5, vp.Y - 6)
 	local camPos = cam.CFrame.Position
-	local espAllowed = (not splashActive) and State.Visible
+	local espAllowed = not splashActive
 
-	-- Player ESP
 	for _, player in ipairs(Players:GetPlayers()) do
 		if player == LocalPlayer then
 			continue
@@ -3906,7 +3892,6 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 
-	-- NPC ESP
 	lastNpcScan += dt
 	if npcDirty or lastNpcScan >= NPC_SCAN_INTERVAL then
 		lastNpcScan = 0
@@ -3946,12 +3931,11 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
 		local entry = item.entry
 		local model = entry.model
 		local adornee = item.adornee
-		local dist = item.dist
 		activeSet[model] = true
 
 		local obj = ensureNpcObjects(entry)
 		local col = NPC_COLORS[entry.group]
-		local isNear = (dist <= NPC_LOD_DISTANCE)
+		local isNear = (item.dist <= NPC_LOD_DISTANCE)
 
 		if obj.highlight then
 			if isNear and highlightCount < MAX_NPC_HIGHLIGHTS then
@@ -4004,7 +3988,6 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 
-	-- Purple anchor diamonds for toggled-on enemy tiers with no streamed mobs
 	for _, z in ipairs(ZONE_TIERS) do
 		local key = string.format("%s: %s (%s TP)", z.tier, z.gang, z.tp)
 		local enabled = espAllowed and (State.EnemyTierEnabled[key] == true)
@@ -4044,7 +4027,6 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- Automation loops
 task.spawn(function()
 	local moveIdx = 1
 	local sideIdx = 1
@@ -4116,6 +4098,17 @@ task.spawn(function()
 	while not State.ScriptTerminated do
 		if State.AutoSoulAttack and State.DeviceMode == "Full" then
 			tapKey(AutoFeatureMeta.AutoSoulAttack.actionKey, 0.03)
+			task.wait(0.08)
+		else
+			task.wait(0.05)
+		end
+	end
+end)
+
+task.spawn(function()
+	while not State.ScriptTerminated do
+		if State.AutoSwordArray and State.DeviceMode == "Full" then
+			tapKey(AutoFeatureMeta.AutoSwordArray.actionKey, 0.03)
 			task.wait(0.08)
 		else
 			task.wait(0.05)
