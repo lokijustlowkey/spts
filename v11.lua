@@ -299,6 +299,7 @@ local ActiveDrags = {}
 local activeSkipBtn = nil
 local activeFfBtn = nil
 local screenGui = nil
+local espCtrl = nil
 
 local State = {
 	DeviceMode = initialMode,
@@ -1160,7 +1161,7 @@ local function applyDualModeLayout()
 		walkRunHeld = false
 	end
 
-	local visibleTabs = isLite and { "AUTO", "Settings" } or { "AUTO", "Calculator", "Settings" }
+	local visibleTabs = isLite and { "AUTO", "ESP", "Settings" } or { "AUTO", "ESP", "Calculator", "Settings" }
 	local tabCount = #visibleTabs
 	for i, tabName in ipairs(visibleTabs) do
 		local holder = UIRefs.TabHolders[tabName]
@@ -1376,6 +1377,13 @@ local function terminateScript()
 	State.ScriptTerminated = true
 	splashToken += 1
 	splashActive = false
+
+	if espCtrl then
+		pcall(function()
+			espCtrl.Terminate()
+		end)
+		espCtrl = nil
+	end
 
 	stopAllAutomations()
 	State.FullBright = false
@@ -2022,10 +2030,365 @@ local function addCalcInputRow(parent, labelText, initialText, placeholderText, 
 	return box
 end
 
--- Tabs
-local autoPage = createTabButton("AUTO", "AUTO", 1, 3)
-local calcPage = createTabButton("Calculator", "CALCULATOR", 2, 3)
-local settingsPage = createTabButton("Settings", "SETTINGS", 3, 3)
+-- ESP Module (Player Highlight / Box / Tracer / Name / Distance ESP)
+local EspModule = {}
+
+function EspModule.Mount(opts)
+	opts = opts or {}
+	local pageFrame = opts.PageFrame
+	local isTerminatedFn = opts.IsTerminated or function() return false end
+	local trackExternalConn = opts.TrackConn or function(c) return c end
+
+	local espState = {
+		Enabled = false,
+		ShowBox = true,
+		ShowName = true,
+		ShowDistance = true,
+		ShowTracer = false,
+		TeamCheck = false,
+		MaxDistance = 2500,
+	}
+
+	local localConns = {}
+	local entries = {}
+	local espGui = Instance.new("ScreenGui")
+	espGui.Name = "AutopilotEspOverlay"
+	espGui.ResetOnSpawn = false
+	espGui.IgnoreGuiInset = true
+	espGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	espGui.DisplayOrder = 5
+	espGui.Parent = guiParent
+
+	local function addLocalConn(c)
+		if c then
+			table.insert(localConns, c)
+			trackExternalConn(c)
+		end
+		return c
+	end
+
+	local function makeEspRow(labelText, order, initialText, onToggle)
+		local t = currentTheme()
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -10, 0, 44)
+		row.BackgroundColor3 = t.Surface
+		row.BorderSizePixel = 0
+		row.LayoutOrder = order
+		row.Parent = pageFrame
+		registerThemed(row, "surface")
+		addCorner(row, 7)
+		applyStroke(row, 1, 0.15, "border")
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(0.62, -10, 1, 0)
+		lbl.Position = UDim2.fromOffset(12, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = labelText
+		lbl.TextColor3 = t.Text
+		lbl.Font = FONT_BODY
+		lbl.TextSize = 14
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.Parent = row
+		registerThemed(lbl, "text")
+
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.fromOffset(82, 28)
+		btn.Position = UDim2.new(1, -94, 0.5, -14)
+		btn.BackgroundColor3 = initialText == "ON" and t.Accent or t.Control
+		btn.BorderSizePixel = 0
+		btn.Text = initialText
+		btn.TextColor3 = t.Text
+		btn.Font = FONT_TITLE
+		btn.TextSize = 12
+		btn.Parent = row
+		registerThemed(btn, "text")
+		addCorner(btn, 6)
+		applyStroke(btn, 1, 0.15, "border")
+
+		local function syncBtn(active)
+			local cur = currentTheme()
+			btn.Text = active and "ON" or "OFF"
+			btn.BackgroundColor3 = active and cur.Accent or cur.Control
+			btn.TextColor3 = (active and cur.soulActiveText) and COLOR_BORDER or cur.Text
+		end
+
+		addLocalConn(btn.MouseButton1Click:Connect(function()
+			local nextVal = onToggle()
+			syncBtn(nextVal)
+		end))
+
+		return row, syncBtn
+	end
+
+	addSectionHeader(pageFrame, "Player ESP", 1)
+
+	local syncMaster, syncBox, syncName, syncDist, syncTracer, syncTeam
+	_, syncMaster = makeEspRow("Master ESP", 2, "OFF", function()
+		espState.Enabled = not espState.Enabled
+		return espState.Enabled
+	end)
+	_, syncBox = makeEspRow("Highlight & Box", 3, "ON", function()
+		espState.ShowBox = not espState.ShowBox
+		return espState.ShowBox
+	end)
+	_, syncName = makeEspRow("Player Names", 4, "ON", function()
+		espState.ShowName = not espState.ShowName
+		return espState.ShowName
+	end)
+	_, syncDist = makeEspRow("Distance Tag", 5, "ON", function()
+		espState.ShowDistance = not espState.ShowDistance
+		return espState.ShowDistance
+	end)
+	_, syncTracer = makeEspRow("Screen Tracer", 6, "OFF", function()
+		espState.ShowTracer = not espState.ShowTracer
+		return espState.ShowTracer
+	end)
+	_, syncTeam = makeEspRow("Hide Teammates", 7, "OFF", function()
+		espState.TeamCheck = not espState.TeamCheck
+		return espState.TeamCheck
+	end)
+
+	local function clearPlayerVisuals(player)
+		local entry = entries[player]
+		if not entry then
+			return
+		end
+		if entry.highlight and entry.highlight.Parent then
+			entry.highlight:Destroy()
+		end
+		if entry.boxFrame and entry.boxFrame.Parent then
+			entry.boxFrame:Destroy()
+		end
+		if entry.tagLabel and entry.tagLabel.Parent then
+			entry.tagLabel:Destroy()
+		end
+		if entry.tracerFrame and entry.tracerFrame.Parent then
+			entry.tracerFrame:Destroy()
+		end
+		entries[player] = nil
+	end
+
+	local function ensurePlayerVisuals(player)
+		if player == LocalPlayer or entries[player] then
+			return entries[player]
+		end
+		local t = currentTheme()
+
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "AutopilotEspHighlight"
+		highlight.FillColor = t.Ring
+		highlight.OutlineColor = t.Text
+		highlight.FillTransparency = 0.65
+		highlight.OutlineTransparency = 0.1
+		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		highlight.Enabled = false
+		highlight.Parent = espGui
+
+		local boxFrame = Instance.new("Frame")
+		boxFrame.Name = "EspBox"
+		boxFrame.BackgroundTransparency = 1
+		boxFrame.BorderSizePixel = 0
+		boxFrame.Visible = false
+		boxFrame.Parent = espGui
+		local boxStroke = Instance.new("UIStroke")
+		boxStroke.Thickness = 1.4
+		boxStroke.Color = t.Ring
+		boxStroke.Parent = boxFrame
+
+		local tagLabel = Instance.new("TextLabel")
+		tagLabel.Name = "EspTag"
+		tagLabel.AnchorPoint = Vector2.new(0.5, 1)
+		tagLabel.BackgroundColor3 = COLOR_BORDER
+		tagLabel.BackgroundTransparency = 0.35
+		tagLabel.BorderSizePixel = 0
+		tagLabel.Font = FONT_BODY
+		tagLabel.TextSize = 11
+		tagLabel.TextColor3 = t.Text
+		tagLabel.Visible = false
+		tagLabel.Parent = espGui
+		addCorner(tagLabel, 4)
+
+		local tracerFrame = Instance.new("Frame")
+		tracerFrame.Name = "EspTracer"
+		tracerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		tracerFrame.BackgroundColor3 = t.Ring
+		tracerFrame.BorderSizePixel = 0
+		tracerFrame.Visible = false
+		tracerFrame.Parent = espGui
+
+		local entry = {
+			highlight = highlight,
+			boxFrame = boxFrame,
+			boxStroke = boxStroke,
+			tagLabel = tagLabel,
+			tracerFrame = tracerFrame,
+		}
+		entries[player] = entry
+		return entry
+	end
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			ensurePlayerVisuals(plr)
+		end
+	end
+
+	addLocalConn(Players.PlayerAdded:Connect(function(plr)
+		if plr ~= LocalPlayer then
+			ensurePlayerVisuals(plr)
+		end
+	end))
+
+	addLocalConn(Players.PlayerRemoving:Connect(function(plr)
+		clearPlayerVisuals(plr)
+	end))
+
+	addLocalConn(RunService.RenderStepped:Connect(function()
+		if isTerminatedFn() then
+			return
+		end
+		local cam = Workspace.CurrentCamera
+		if not espState.Enabled or not cam then
+			for _, entry in pairs(entries) do
+				entry.highlight.Enabled = false
+				entry.highlight.Adornee = nil
+				entry.boxFrame.Visible = false
+				entry.tagLabel.Visible = false
+				entry.tracerFrame.Visible = false
+			end
+			return
+		end
+
+		local t = currentTheme()
+		local vp = cam.ViewportSize
+		local origin = Vector2.new(vp.X * 0.5, vp.Y)
+		local myChar = LocalPlayer.Character
+		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+
+		for plr, entry in pairs(entries) do
+			local char = plr.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local isTeammate = espState.TeamCheck and LocalPlayer.Team ~= nil and plr.Team == LocalPlayer.Team
+
+			if not char or not root or not hum or hum.Health <= 0 or isTeammate then
+				entry.highlight.Enabled = false
+				entry.highlight.Adornee = nil
+				entry.boxFrame.Visible = false
+				entry.tagLabel.Visible = false
+				entry.tracerFrame.Visible = false
+			else
+				local dist = myRoot and (root.Position - myRoot.Position).Magnitude or (cam.CFrame.Position - root.Position).Magnitude
+				if dist > espState.MaxDistance then
+					entry.highlight.Enabled = false
+					entry.highlight.Adornee = nil
+					entry.boxFrame.Visible = false
+					entry.tagLabel.Visible = false
+					entry.tracerFrame.Visible = false
+				else
+					entry.highlight.Adornee = char
+					entry.highlight.FillColor = t.Ring
+					entry.highlight.OutlineColor = t.Text
+					entry.highlight.Enabled = espState.ShowBox
+
+					local screenPos, onScreen = cam:WorldToViewportPoint(root.Position)
+					if not onScreen or screenPos.Z <= 0 then
+						entry.boxFrame.Visible = false
+						entry.tagLabel.Visible = false
+						entry.tracerFrame.Visible = false
+					else
+						local topPos = cam:WorldToViewportPoint(root.Position + Vector3.new(0, 3.1, 0))
+						local botPos = cam:WorldToViewportPoint(root.Position - Vector3.new(0, 3.2, 0))
+						local height = math.max(18, math.abs(botPos.Y - topPos.Y))
+						local width = math.max(12, height * 0.58)
+						local center = Vector2.new(screenPos.X, (topPos.Y + botPos.Y) * 0.5)
+
+						entry.boxStroke.Color = t.Ring
+						entry.boxFrame.Size = UDim2.fromOffset(width, height)
+						entry.boxFrame.Position = UDim2.fromOffset(center.X - width * 0.5, center.Y - height * 0.5)
+						entry.boxFrame.Visible = espState.ShowBox
+
+						local parts = {}
+						if espState.ShowName then
+							table.insert(parts, plr.DisplayName)
+						end
+						if espState.ShowDistance then
+							table.insert(parts, string.format("[%dm]", math.floor(dist)))
+						end
+						if #parts > 0 then
+							local text = table.concat(parts, " ")
+							entry.tagLabel.Text = text
+							entry.tagLabel.TextColor3 = t.Text
+							entry.tagLabel.Size = UDim2.fromOffset(math.max(54, #text * 7 + 12), 18)
+							entry.tagLabel.Position = UDim2.fromOffset(center.X, topPos.Y - 4)
+							entry.tagLabel.Visible = true
+						else
+							entry.tagLabel.Visible = false
+						end
+
+						if espState.ShowTracer then
+							local target2D = Vector2.new(screenPos.X, screenPos.Y)
+							local delta = target2D - origin
+							local len = delta.Magnitude
+							if len > 2 then
+								entry.tracerFrame.BackgroundColor3 = t.Ring
+								entry.tracerFrame.Size = UDim2.fromOffset(len, 1.5)
+								entry.tracerFrame.Position = UDim2.fromOffset((origin.X + target2D.X) * 0.5, (origin.Y + target2D.Y) * 0.5)
+								entry.tracerFrame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+								entry.tracerFrame.Visible = true
+							else
+								entry.tracerFrame.Visible = false
+							end
+						else
+							entry.tracerFrame.Visible = false
+						end
+					end
+				end
+			end
+		end
+	end))
+
+	return {
+		RefreshTheme = function()
+			syncMaster(espState.Enabled)
+			syncBox(espState.ShowBox)
+			syncName(espState.ShowName)
+			syncDist(espState.ShowDistance)
+			syncTracer(espState.ShowTracer)
+			syncTeam(espState.TeamCheck)
+		end,
+		Terminate = function()
+			for _, conn in ipairs(localConns) do
+				if conn and conn.Connected then
+					pcall(function()
+						conn:Disconnect()
+					end)
+				end
+			end
+			table.clear(localConns)
+			for plr in pairs(entries) do
+				clearPlayerVisuals(plr)
+			end
+			if espGui and espGui.Parent then
+				espGui:Destroy()
+			end
+		end,
+	}
+end
+
+-- Tabs (AUTO -> ESP -> CALCULATOR -> SETTINGS)
+local autoPage = createTabButton("AUTO", "AUTO", 1, 4)
+local espPage = createTabButton("ESP", "ESP", 2, 4)
+local calcPage = createTabButton("Calculator", "CALCULATOR", 3, 4)
+local settingsPage = createTabButton("Settings", "SETTINGS", 4, 4)
+
+espCtrl = EspModule.Mount({
+	LocalPlayer = LocalPlayer,
+	PageFrame = espPage,
+	IsHubVisible = function() return State.Visible and not State.Minimized end,
+	IsTerminated = function() return State.ScriptTerminated end,
+	TrackConn = trackConn,
+})
 
 -- AUTO Tab
 local moveRow = addAutoFeatureRow(autoPage, "AutoMove", 2)
@@ -2324,6 +2687,9 @@ do
 			persistDesignState()
 			list.Visible = false
 			applyTheme()
+			if espCtrl then
+				pcall(espCtrl.RefreshTheme)
+			end
 			syncAllScrollFrames()
 		end))
 	end
